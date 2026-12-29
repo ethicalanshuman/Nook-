@@ -43,6 +43,7 @@ class RoleSelectionScreen extends StatelessWidget {
         final compact = bounds.maxHeight < 760;
         return Stack(children: [
           const Positioned.fill(child: ColoredBox(color: cream)),
+          const Positioned(left: 0, top: 0, child: _TopLeftShape()),
           SafeArea(
             child: Column(children: [
               Expanded(
@@ -52,7 +53,9 @@ class RoleSelectionScreen extends StatelessWidget {
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 520),
                       child: Column(children: [
-                        Image.asset('assets/nook_logo.png', height: compact ? 76 : 92, fit: BoxFit.contain),
+                        const Text('NOOK', style: TextStyle(
+                          color: orange, fontSize: 76, height: .98,
+                          fontWeight: FontWeight.w900, letterSpacing: -5.5)),
                         const SizedBox(height: 2),
                         const Text('Every space. One place.',
                           style: TextStyle(color: ink, fontSize: 18,
@@ -73,7 +76,7 @@ class RoleSelectionScreen extends StatelessWidget {
                                     letterSpacing: -1.4)),
                               ),
                             ),
-                            const Positioned(right: 16, top: -22,
+                            const Positioned(right: 2, top: 0,
                               child: _AccentLines()),
                           ]),
                         ),
@@ -102,7 +105,24 @@ class RoleSelectionScreen extends StatelessWidget {
               ),
               SizedBox(
                 height: compact ? 126 : 158,
-                child: Image.asset('assets/nook_skyline.jpg', fit: BoxFit.fill),
+                child: Stack(fit: StackFit.expand, children: [
+                  const CustomPaint(painter: CityscapePainter()),
+                  Align(
+                    alignment: const Alignment(0, -.02),
+                    child: TextButton.icon(
+                      onPressed: () {
+                        if (Navigator.canPop(context)) Navigator.pop(context);
+                      },
+                      icon: const Icon(Icons.arrow_back, color: ink, size: 31),
+                      label: const Text('Back', style: TextStyle(
+                        color: ink, fontSize: 25, fontWeight: FontWeight.w600)),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10)),
+                    ),
+                  ),
+                  const Positioned(right: -3, bottom: -28,
+                    child: _BottomRightShape()),
+                ]),
               ),
             ]),
           ),
@@ -129,6 +149,42 @@ class _StatusBar extends StatelessWidget {
   );
 }
 
+class _TopLeftShape extends StatelessWidget {
+  const _TopLeftShape();
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 132, height: 190,
+    child: Stack(children: [
+      ClipPath(
+        clipper: _TopOrangeClip(),
+        child: Container(color: orange),
+      ),
+      Positioned(top: 108, left: 0,
+        child: ClipPath(
+          clipper: _LowerPeachClip(),
+          child: Container(width: 115, height: 90, color: const Color(0xFFFFE0C5)),
+        ),
+      ),
+    ]),
+  );
+}
+
+class _TopOrangeClip extends CustomClipper<Path> {
+  @override
+  Path getClip(Size s) => Path()
+    ..moveTo(0, 0)..lineTo(s.width, 0)..cubicTo(60, 0, 65, 24, 0, 105)..close();
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
+}
+
+class _LowerPeachClip extends CustomClipper<Path> {
+  @override
+  Path getClip(Size s) => Path()
+    ..moveTo(0, 0)..lineTo(s.width, 0)..cubicTo(75, 52, 38, 65, 0, s.height)..close();
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
+}
+
 class _AccentLines extends StatelessWidget {
   const _AccentLines();
   @override
@@ -142,9 +198,9 @@ class AccentPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final p = Paint()..color = orange..strokeWidth = 6
       ..strokeCap = StrokeCap.round;
-    canvas.drawLine(const Offset(10, 24), const Offset(19, 3), p);
-    canvas.drawLine(const Offset(22, 30), const Offset(43, 17), p);
-    canvas.drawLine(const Offset(27, 40), const Offset(49, 42), p);
+    canvas.drawLine(const Offset(8, 28), const Offset(17, 5), p);
+    canvas.drawLine(const Offset(22, 37), const Offset(43, 23), p);
+    canvas.drawLine(const Offset(25, 48), const Offset(46, 49), p);
   }
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
