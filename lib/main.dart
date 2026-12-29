@@ -102,11 +102,7 @@ class RoleSelectionScreen extends StatelessWidget {
               ),
               SizedBox(
                 height: compact ? 126 : 158,
-                child: Stack(fit: StackFit.expand, children: [
-                  const CustomPaint(painter: CityscapePainter()),
-                  const Positioned(right: -3, bottom: -28,
-                    child: _BottomRightShape()),
-                ]),
+                child: Image.asset('assets/nook_skyline.jpg', fit: BoxFit.fill),
               ),
             ]),
           ),
