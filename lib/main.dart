@@ -46,7 +46,6 @@ class RoleSelectionScreen extends StatelessWidget {
           const Positioned(left: 0, top: 0, child: _TopLeftShape()),
           SafeArea(
             child: Column(children: [
-              _StatusBar(),
               Expanded(
                 child: SingleChildScrollView(
                   padding: EdgeInsets.fromLTRB(20, compact ? 12 : 22, 20, 0),
@@ -54,31 +53,33 @@ class RoleSelectionScreen extends StatelessWidget {
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 520),
                       child: Column(children: [
-                        Image.asset('assets/nook_logo.png',
-                          height: compact ? 76 : 94,
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => const Text('NOOK',
-                            style: TextStyle(color: orange, fontSize: 72,
-                              fontWeight: FontWeight.w900, letterSpacing: -5)),
-                        ),
+                        const Text('NOOK', style: TextStyle(
+                          color: orange, fontSize: 76, height: .98,
+                          fontWeight: FontWeight.w900, letterSpacing: -5.5)),
                         const SizedBox(height: 2),
                         const Text('Every space. One place.',
                           style: TextStyle(color: ink, fontSize: 18,
                             fontWeight: FontWeight.w600, letterSpacing: -.5)),
-                        SizedBox(height: compact ? 36 : 48),
-                        Stack(alignment: Alignment.topRight, children: [
-                          const Padding(
-                            padding: EdgeInsets.only(right: 20),
-                            child: Text('Choose Your Role',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: Colors.black,
-                                fontSize: 36, height: 1.12,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -1.4)),
-                          ),
-                          const Positioned(top: 0, right: 0,
-                            child: _AccentLines()),
-                        ]),
+                        SizedBox(height: compact ? 30 : 40),
+                        SizedBox(
+                          width: double.infinity,
+                          child: Stack(alignment: Alignment.center, children: [
+                            const Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 26),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text('Choose Your Role',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(color: Colors.black,
+                                    fontSize: 36, height: 1.12,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -1.4)),
+                              ),
+                            ),
+                            const Positioned(right: 2, top: 0,
+                              child: _AccentLines()),
+                          ]),
+                        ),
                         const SizedBox(height: 10),
                         const Text('Continue as:',
                           style: TextStyle(color: muted, fontSize: 22,
@@ -123,7 +124,6 @@ class RoleSelectionScreen extends StatelessWidget {
                     child: _BottomRightShape()),
                 ]),
               ),
-              const _HomeIndicator(),
             ]),
           ),
         ]);
