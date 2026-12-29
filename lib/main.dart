@@ -52,9 +52,11 @@ class RoleSelectionScreen extends StatelessWidget {
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 520),
                       child: Column(children: [
-                        const Text('NOOK', style: TextStyle(
-                          color: orange, fontSize: 76, height: .98,
-                          fontWeight: FontWeight.w900, letterSpacing: -5.5)),
+                        const SizedBox(
+                          width: 286,
+                          height: 76,
+                          child: CustomPaint(painter: NookWordmarkPainter()),
+                        ),
                         const SizedBox(height: 2),
                         const Text('Every space. One place.',
                           style: TextStyle(color: ink, fontSize: 18,
@@ -122,6 +124,59 @@ class RoleSelectionScreen extends StatelessWidget {
       }),
     );
   }
+}
+
+class NookWordmarkPainter extends CustomPainter {
+  const NookWordmarkPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final sx = size.width / 286;
+    final sy = size.height / 76;
+    canvas.save();
+    canvas.scale(sx, sy);
+
+    final stroke = Paint()
+      ..color = orange
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 18
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    // Rounded N
+    final n = Path()
+      ..moveTo(10, 65)
+      ..lineTo(10, 11)
+      ..lineTo(61, 65)
+      ..lineTo(61, 11);
+    canvas.drawPath(n, stroke);
+
+    // The two interlocking O forms are deliberately overlapped to create
+    // the connected double-O mark from the NOOK reference wordmark.
+    final o1 = Path()
+      ..addRRect(RRect.fromRectAndRadius(
+        const Rect.fromLTWH(82, 10, 58, 56), const Radius.circular(28)));
+    final o2 = Path()
+      ..addRRect(RRect.fromRectAndRadius(
+        const Rect.fromLTWH(126, 10, 58, 56), const Radius.circular(28)));
+    canvas.drawPath(o1, stroke);
+    canvas.drawPath(o2, stroke);
+
+    // Rounded K
+    final k = Path()
+      ..moveTo(210, 11)
+      ..lineTo(210, 65)
+      ..moveTo(210, 39)
+      ..lineTo(262, 11)
+      ..moveTo(210, 39)
+      ..lineTo(263, 65);
+    canvas.drawPath(k, stroke);
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _StatusBar extends StatelessWidget {
