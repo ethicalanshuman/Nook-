@@ -60,11 +60,19 @@ class RoleSelectionScreen extends StatelessWidget {
                           style: TextStyle(color: ink, fontSize: 18,
                             fontWeight: FontWeight.w600, letterSpacing: -.5)),
                         SizedBox(height: compact ? 30 : 40),
-                        SizedBox(
-                          width: double.infinity,
-                          child: Stack(alignment: Alignment.center, children: [
-                            const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 26),
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: 320,
+                              height: 34,
+                              child: Align(
+                                alignment: Alignment.topRight,
+                                child: _AccentLines(),
+                              ),
+                            ),
+                            const SizedBox(
+                              width: double.infinity,
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: Text('Choose Your Role',
@@ -75,9 +83,7 @@ class RoleSelectionScreen extends StatelessWidget {
                                     letterSpacing: -1.4)),
                               ),
                             ),
-                            const Positioned(right: 2, top: 0,
-                              child: _AccentLines()),
-                          ]),
+                          ],
                         ),
                         const SizedBox(height: 10),
                         const Text('Continue as:',
@@ -139,18 +145,18 @@ class _AccentLines extends StatelessWidget {
   const _AccentLines();
   @override
   Widget build(BuildContext context) => const SizedBox(
-    width: 48, height: 54, child: CustomPaint(painter: AccentPainter()));
+    width: 42, height: 32, child: CustomPaint(painter: AccentPainter()));
 }
 
 class AccentPainter extends CustomPainter {
   const AccentPainter();
   @override
   void paint(Canvas canvas, Size size) {
-    final p = Paint()..color = orange..strokeWidth = 6
+    final p = Paint()..color = orange..strokeWidth = 4
       ..strokeCap = StrokeCap.round;
-    canvas.drawLine(const Offset(8, 28), const Offset(17, 5), p);
-    canvas.drawLine(const Offset(22, 37), const Offset(43, 23), p);
-    canvas.drawLine(const Offset(25, 48), const Offset(46, 49), p);
+    canvas.drawLine(const Offset(8, 25), const Offset(14, 8), p);
+    canvas.drawLine(const Offset(20, 28), const Offset(32, 17), p);
+    canvas.drawLine(const Offset(27, 31), const Offset(40, 31), p);
   }
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
