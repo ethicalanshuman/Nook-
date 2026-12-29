@@ -106,19 +106,6 @@ class RoleSelectionScreen extends StatelessWidget {
                 height: compact ? 126 : 158,
                 child: Stack(fit: StackFit.expand, children: [
                   const CustomPaint(painter: CityscapePainter()),
-                  Align(
-                    alignment: const Alignment(0, -.02),
-                    child: TextButton.icon(
-                      onPressed: () {
-                        if (Navigator.canPop(context)) Navigator.pop(context);
-                      },
-                      icon: const Icon(Icons.arrow_back, color: ink, size: 31),
-                      label: const Text('Back', style: TextStyle(
-                        color: ink, fontSize: 25, fontWeight: FontWeight.w600)),
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10)),
-                    ),
-                  ),
                   const Positioned(right: -3, bottom: -28,
                     child: _BottomRightShape()),
                 ]),
