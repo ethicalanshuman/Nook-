@@ -62,26 +62,27 @@ class RoleSelectionScreen extends StatelessWidget {
                         SizedBox(height: compact ? 30 : 40),
                         SizedBox(
                           width: double.infinity,
-                          height: 76,
-                          child: Stack(
-                            alignment: Alignment.bottomCenter,
-                            clipBehavior: Clip.none,
-                            children: [
-                              const FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text('Choose Your Role',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(color: Colors.black,
-                                    fontSize: 36, height: 1.12,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -1.4)),
+                          height: 54,
+                          child: Center(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  const Text('Choose Your Role',
+                                    style: TextStyle(color: Colors.black,
+                                      fontSize: 36, height: 1.12,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -1.4)),
+                                  const SizedBox(width: 7),
+                                  Transform.translate(
+                                    offset: const Offset(0, -9),
+                                    child: const _AccentLines(),
+                                  ),
+                                ],
                               ),
-                              const Positioned(
-                                right: 2,
-                                top: 0,
-                                child: _AccentLines(),
-                              ),
-                            ],
+                            ),
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -144,7 +145,7 @@ class _AccentLines extends StatelessWidget {
   const _AccentLines();
   @override
   Widget build(BuildContext context) => const SizedBox(
-    width: 64, height: 68, child: CustomPaint(painter: AccentPainter()));
+    width: 34, height: 36, child: CustomPaint(painter: AccentPainter()));
 }
 
 class AccentPainter extends CustomPainter {
@@ -153,12 +154,12 @@ class AccentPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final p = Paint()
       ..color = orange
-      ..strokeWidth = 7
+      ..strokeWidth = 3.5
       ..strokeCap = StrokeCap.round;
-    // Three short rays fanning outward, matching the reference artwork.
-    canvas.drawLine(const Offset(10, 43), const Offset(26, 8), p);
-    canvas.drawLine(const Offset(24, 54), const Offset(53, 31), p);
-    canvas.drawLine(const Offset(31, 62), const Offset(61, 62), p);
+    // Small three-ray accent, kept beside the heading without touching letters.
+    canvas.drawLine(const Offset(5, 23), const Offset(14, 4), p);
+    canvas.drawLine(const Offset(13, 27), const Offset(29, 14), p);
+    canvas.drawLine(const Offset(17, 34), const Offset(32, 34), p);
   }
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
