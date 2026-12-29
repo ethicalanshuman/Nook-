@@ -43,7 +43,6 @@ class RoleSelectionScreen extends StatelessWidget {
         final compact = bounds.maxHeight < 760;
         return Stack(children: [
           const Positioned.fill(child: ColoredBox(color: cream)),
-          const Positioned(left: 0, top: 0, child: _TopLeftShape()),
           SafeArea(
             child: Column(children: [
               Expanded(
@@ -147,42 +146,6 @@ class _StatusBar extends StatelessWidget {
       const Icon(Icons.battery_full, color: ink, size: 21),
     ])),
   );
-}
-
-class _TopLeftShape extends StatelessWidget {
-  const _TopLeftShape();
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 132, height: 190,
-    child: Stack(children: [
-      ClipPath(
-        clipper: _TopOrangeClip(),
-        child: Container(color: orange),
-      ),
-      Positioned(top: 108, left: 0,
-        child: ClipPath(
-          clipper: _LowerPeachClip(),
-          child: Container(width: 115, height: 90, color: const Color(0xFFFFE0C5)),
-        ),
-      ),
-    ]),
-  );
-}
-
-class _TopOrangeClip extends CustomClipper<Path> {
-  @override
-  Path getClip(Size s) => Path()
-    ..moveTo(0, 0)..lineTo(s.width, 0)..cubicTo(60, 0, 65, 24, 0, 105)..close();
-  @override
-  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
-}
-
-class _LowerPeachClip extends CustomClipper<Path> {
-  @override
-  Path getClip(Size s) => Path()
-    ..moveTo(0, 0)..lineTo(s.width, 0)..cubicTo(75, 52, 38, 65, 0, s.height)..close();
-  @override
-  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
 }
 
 class _AccentLines extends StatelessWidget {
