@@ -52,9 +52,7 @@ class RoleSelectionScreen extends StatelessWidget {
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 520),
                       child: Column(children: [
-                        const Text('NOOK', style: TextStyle(
-                          color: orange, fontSize: 76, height: .98,
-                          fontWeight: FontWeight.w900, letterSpacing: -5.5)),
+                        Image.asset('assets/nook_logo.png', height: compact ? 76 : 92, fit: BoxFit.contain),
                         const SizedBox(height: 2),
                         const Text('Every space. One place.',
                           style: TextStyle(color: ink, fontSize: 18,
@@ -75,7 +73,7 @@ class RoleSelectionScreen extends StatelessWidget {
                                     letterSpacing: -1.4)),
                               ),
                             ),
-                            const Positioned(right: 2, top: 0,
+                            const Positioned(right: 16, top: -22,
                               child: _AccentLines()),
                           ]),
                         ),
@@ -104,24 +102,7 @@ class RoleSelectionScreen extends StatelessWidget {
               ),
               SizedBox(
                 height: compact ? 126 : 158,
-                child: Stack(fit: StackFit.expand, children: [
-                  const CustomPaint(painter: CityscapePainter()),
-                  Align(
-                    alignment: const Alignment(0, -.02),
-                    child: TextButton.icon(
-                      onPressed: () {
-                        if (Navigator.canPop(context)) Navigator.pop(context);
-                      },
-                      icon: const Icon(Icons.arrow_back, color: ink, size: 31),
-                      label: const Text('Back', style: TextStyle(
-                        color: ink, fontSize: 25, fontWeight: FontWeight.w600)),
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10)),
-                    ),
-                  ),
-                  const Positioned(right: -3, bottom: -28,
-                    child: _BottomRightShape()),
-                ]),
+                child: Image.asset('assets/nook_skyline.jpg', fit: BoxFit.fill),
               ),
             ]),
           ),
