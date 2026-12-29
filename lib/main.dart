@@ -77,7 +77,7 @@ class RoleSelectionScreen extends StatelessWidget {
                                       letterSpacing: -1.4)),
                                   const SizedBox(width: 7),
                                   Transform.translate(
-                                    offset: const Offset(0, -9),
+                                    offset: const Offset(-10, -17),
                                     child: const _AccentLines(),
                                   ),
                                 ],
