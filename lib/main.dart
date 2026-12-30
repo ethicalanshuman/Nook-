@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/gestures.dart';
 
 void main() => runApp(const NookApp());
 
@@ -624,22 +623,26 @@ class _OwnerRegistrationScreenState extends State<OwnerRegistrationScreen> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    Center(
-                      child: Text.rich(
-                        TextSpan(children: [
-                          const TextSpan(text: 'Already have an account? '),
-                          TextSpan(
-                            text: 'Login',
-                            style: const TextStyle(color: orange, fontWeight: FontWeight.w800),
-                            recognizer: TapGestureRecognizer()
-                              ..onTap = () => Navigator.push(
-                                context,
-                                MaterialPageRoute(builder: (_) => const OwnerLoginScreen()),
-                              ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Text('Already have an account?',
+                          style: TextStyle(color: ink, fontSize: 14)),
+                        TextButton(
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const OwnerLoginScreen()),
                           ),
-                        ]),
-                        style: const TextStyle(color: ink, fontSize: 14),
-                      ),
+                          style: TextButton.styleFrom(
+                            foregroundColor: orange,
+                            padding: const EdgeInsets.symmetric(horizontal: 5),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: const Text('Login',
+                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 20),
                     const _OrangeWaveFooter(),
