@@ -684,7 +684,7 @@ class _OwnerHeroIllustration extends StatelessWidget {
     width: double.infinity,
     height: 190,
     child: Image.asset(
-      'assets/nook_owner_hero_3d.jpg',
+      'assets/Building .jpg',
       fit: BoxFit.contain,
       alignment: Alignment.center,
       errorBuilder: (_, __, ___) => const Center(
