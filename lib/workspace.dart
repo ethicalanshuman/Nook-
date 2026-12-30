@@ -6,6 +6,19 @@ const _ink = Color(0xFF171514);
 const _muted = Color(0xFF706A67);
 const _line = Color(0xFFF0DCCB);
 
+class TenantJoinRequest {
+  final String name, email, phone, city, buildingCode;
+  TenantJoinRequest({required this.name, required this.email, required this.phone,
+    required this.city, required this.buildingCode});
+  String status = 'Pending approval';
+  Map<String, String> tenancy = {};
+}
+
+class NookJoinRequests {
+  static final List<TenantJoinRequest> requests = [];
+  static void add(TenantJoinRequest request) => requests.add(request);
+}
+
 class OwnerDashboardScreen extends StatefulWidget {
   const OwnerDashboardScreen({super.key});
   @override
@@ -100,6 +113,86 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
     final result = await Navigator.push<Map<String, dynamic>>(context, MaterialPageRoute(builder: (_) => const AddPropertyScreen()));
     if (result != null && mounted) setState(() => _properties.add(result));
   }
+}
+
+class _JoiningRequestsPage extends StatelessWidget {
+  final List<TenantJoinRequest> requests;
+  final VoidCallback onChanged;
+  const _JoiningRequestsPage({required this.requests, required this.onChanged});
+  @override
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(20), children: [
+    const Text('New Joining Requests', style: TextStyle(fontSize: 25,
+      fontWeight: FontWeight.w800, color: _ink)),
+    const Text('Review tenants who have verified their phone number.',
+      style: TextStyle(color: _muted)),
+    const SizedBox(height: 16),
+    if (requests.isEmpty) const Padding(padding: EdgeInsets.all(24),
+      child: Text('No new joining requests yet. Verified tenant requests will appear here.',
+        textAlign: TextAlign.center, style: TextStyle(color: _muted))),
+    ...requests.map((r) => Card(color: Colors.white, child: Padding(
+      padding: const EdgeInsets.all(15), child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(r.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+          Text('${r.email} • ${r.phone}'),
+          Text('${r.city} • Code: ${r.buildingCode}'),
+          const SizedBox(height: 6),
+          Text(r.status, style: const TextStyle(color: _orange, fontWeight: FontWeight.w700)),
+          if (r.status == 'Pending approval') Row(children: [
+            TextButton(onPressed: () { r.status = 'Rejected'; onChanged(); },
+              child: const Text('Reject', style: TextStyle(color: Colors.red))),
+            const Spacer(),
+            FilledButton(onPressed: () async {
+              final details = await Navigator.push<Map<String,String>>(context,
+                MaterialPageRoute(builder: (_) => _TenantApprovalDetails(request: r)));
+              if (details != null) { r.tenancy = details; r.status = 'Active tenant'; onChanged(); }
+            }, style: FilledButton.styleFrom(backgroundColor: _orange),
+              child: const Text('Confirm & add details')),
+          ]),
+          if (r.status == 'Active tenant') Text('Room/Flat/Bed: ${r.tenancy['unit']} • Rent: ₹${r.tenancy['rent']} / month'),
+        ]))));
+  ]);
+}
+
+class _TenantApprovalDetails extends StatefulWidget {
+  final TenantJoinRequest request;
+  const _TenantApprovalDetails({required this.request});
+  @override
+  State<_TenantApprovalDetails> createState() => _TenantApprovalDetailsState();
+}
+class _TenantApprovalDetailsState extends State<_TenantApprovalDetails> {
+  final _unit = TextEditingController(), _meter = TextEditingController();
+  final _rate = TextEditingController(), _rent = TextEditingController();
+  String _photo = 'No photo attached (demo)';
+  @override
+  void dispose() { _unit.dispose(); _meter.dispose(); _rate.dispose(); _rent.dispose(); super.dispose(); }
+  Widget _field(TextEditingController c, String label, {bool number = false}) =>
+    Padding(padding: const EdgeInsets.only(bottom: 12), child: TextField(
+      controller: c, keyboardType: number ? TextInputType.number : TextInputType.text,
+      decoration: InputDecoration(labelText: label, filled: true, fillColor: Colors.white,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)))));
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Complete tenancy details'), backgroundColor: _cream),
+    body: ListView(padding: const EdgeInsets.all(20), children: [
+      Text('Tenant: ${widget.request.name}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 16),
+      _field(_unit, 'Flat / Room / Bed number'),
+      _field(_meter, 'Current electricity meter reading', number: true),
+      _field(_rent, 'Monthly rent (₹)', number: true),
+      _field(_rate, 'Electricity rate per unit (₹)', number: true),
+      OutlinedButton.icon(onPressed: () => setState(() => _photo = 'Photo upload will be connected with backend'),
+        icon: const Icon(Icons.photo_camera), label: Text(_photo)),
+      const SizedBox(height: 12),
+      FilledButton(onPressed: () {
+        if ([_unit, _meter, _rent, _rate].any((c) => c.text.trim().isEmpty)) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Complete all tenancy details.')));
+          return;
+        }
+        Navigator.pop(context, {'unit': _unit.text.trim(), 'meter': _meter.text.trim(),
+          'rent': _rent.text.trim(), 'rate': _rate.text.trim(), 'photo': _photo});
+      }, style: FilledButton.styleFrom(backgroundColor: _orange),
+        child: const Text('Approve & activate tenant')),
+    ]));
 }
 
 class AddPropertyScreen extends StatefulWidget {
