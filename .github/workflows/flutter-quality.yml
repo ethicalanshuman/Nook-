@@ -1,0 +1,31 @@
+name: Flutter quality checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  flutter-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Flutter version
+        run: flutter --version
+      - name: Resolve packages
+        run: flutter pub get
+      - name: Static analysis
+        run: flutter analyze
+      - name: Repeat widget tests five times
+        shell: bash
+        run: |
+          for attempt in 1 2 3 4 5; do
+            echo "Widget test pass $attempt of 5"
+            flutter test --reporter expanded
+          done
+      - name: Web release build
+        run: flutter build web --release
