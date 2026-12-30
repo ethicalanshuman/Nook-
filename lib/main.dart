@@ -666,11 +666,6 @@ class _RegistrationCornerPainter extends CustomPainter {
           size.width * .76, size.height * .15, size.width * .67, 0)
       ..close();
     canvas.drawPath(q, Paint()..color = const Color(0xFFFF8A3D));
-    final bird = Paint()..color = const Color(0xFFB78A6A)..style = PaintingStyle.stroke..strokeWidth = 1.5..strokeCap = StrokeCap.round;
-    for (final o in [Offset(28, 62), Offset(49, 82), Offset(12, 101)]) {
-      final path = Path()..moveTo(o.dx, o.dy + 3)..quadraticBezierTo(o.dx + 5, o.dy - 3, o.dx + 10, o.dy + 3);
-      canvas.drawPath(path, bird);
-    }
   }
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
