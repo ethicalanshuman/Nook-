@@ -78,12 +78,51 @@ class _IncomeHistoryState extends State<_IncomeHistory>{
  Container(margin:const EdgeInsets.symmetric(vertical:14),padding:const EdgeInsets.symmetric(horizontal:14),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(14),border:Border.all(color:_line)),child:Row(children:[const Icon(Icons.calendar_month,color:_o),const SizedBox(width:10),const Expanded(child:Text('Select year',style:TextStyle(fontWeight:FontWeight.w700))),DropdownButton<int>(value:year,underline:const SizedBox(),items:List.generate(8,(i)=>DateTime.now().year-i).map((y)=>DropdownMenuItem(value:y,child:Text(y.toString()))).toList(),onChanged:(v)=>setState(()=>year=v!))])),
  _metric('Selected year received',widget.payments.where((p)=>p['date']?.startsWith('$year-')==true&&p['status']=='Approved').fold(0,(s,p)=>s+(int.tryParse(p['amount']??'0')??0))),
  const Text('Monthly history',style:TextStyle(fontSize:18,fontWeight:FontWeight.w800)),
- ...List.generate(12,(i){final ps=monthPayments(i+1);final total=ps.fold(0,(s,p)=>s+(int.tryParse(p['amount']??'0')??0));return Card(color:Colors.white,child:ListTile(leading:CircleAvatar(backgroundColor:const Color(0xFFFFE5D2),child:Text('${i+1}',style:const TextStyle(color:_o,fontWeight:FontWeight.w800))),title:Text(months[i],style:const TextStyle(fontWeight:FontWeight.w700)),subtitle:Text('${ps.length} approved payments'),trailing:Text('₹$total',style:const TextStyle(color:_o,fontWeight:FontWeight.w800)),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_MonthPayments(title:'${months[i]} $year',payments:ps))));})
+  ...List.generate(12, (i) {
+    final ps = monthPayments(i + 1);
+    final total = ps.fold(0, (sum, p) => sum + (int.tryParse(p['amount'] ?? '0') ?? 0));
+    return Card(
+      color: Colors.white,
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: const Color(0xFFFFE5D2),
+          child: Text('${i + 1}', style: const TextStyle(color: _o, fontWeight: FontWeight.w800)),
+        ),
+        title: Text(months[i], style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text('${ps.length} approved payments'),
+        trailing: Text('₹$total', style: const TextStyle(color: _o, fontWeight: FontWeight.w800)),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => _MonthPayments(title: '${months[i]} $year', payments: ps),
+          ),
+        ),
+      ),
+    );
+  }),
  ]);
  Widget _metric(String label,int amount)=>Container(margin:const EdgeInsets.only(bottom:8),padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(12),border:Border.all(color:_line)),child:Row(children:[Expanded(child:Text(label)),Text('₹$amount',style:const TextStyle(fontWeight:FontWeight.w800,color:_o))]));
 }
 class _MonthPayments extends StatelessWidget{
  final String title; final List<Map<String,String>> payments;
  const _MonthPayments({required this.title,required this.payments});
- @override Widget build(BuildContext context)=>Scaffold(backgroundColor:_bg,appBar:AppBar(title:Text(title),backgroundColor:_bg),body:ListView(padding:const EdgeInsets.all(16),children:[if(payments.isEmpty)const Text('No approved payments recorded for this month.'),...payments.map((p)=>Card(color:Colors.white,child:ListTile(title:Text(p['name']??'Tenant'),subtitle:Text('Flat ${p['unit']??'-'} • ${p['date']??''}'),trailing:Text('₹${p['amount']??'0'}',style:const TextStyle(color:_o,fontWeight:FontWeight.w800))))])]));
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: _bg,
+    appBar: AppBar(title: Text(title), backgroundColor: _bg),
+    body: ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        if (payments.isEmpty) const Text('No approved payments recorded for this month.'),
+        ...payments.map((p) => Card(
+          color: Colors.white,
+          child: ListTile(
+            title: Text(p['name'] ?? 'Tenant'),
+            subtitle: Text('Flat ${p['unit'] ?? '-'} • ${p['date'] ?? ''}'),
+            trailing: Text('₹${p['amount'] ?? '0'}', style: const TextStyle(color: _o, fontWeight: FontWeight.w800)),
+          ),
+        )),
+      ],
+    ),
+  );
 }
