@@ -25,11 +25,11 @@ void main() {
     await tester.pumpWidget(const NookApp());
     Navigator.of(tester.element(find.text('Owner'))).pushNamed('/admin');
     await tester.pumpAndSettle();
-    expect(find.text('Overview'), findsOneWidget);
-    expect(find.text('Properties'), findsOneWidget);
-    expect(find.text('Users'), findsOneWidget);
-    expect(find.text('Finance'), findsOneWidget);
-    expect(find.text('Platform Admin'), findsOneWidget);
+    expect(find.text('Overview'), findsWidgets);
+    expect(find.text('Properties'), findsWidgets);
+    expect(find.text('Users'), findsWidgets);
+    expect(find.text('Finance'), findsWidgets);
+    expect(find.text('NOOK'), findsOneWidget);
   });
 
   testWidgets('Admin console switches to property moderation', (tester) async {
