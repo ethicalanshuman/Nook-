@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 
 void main() => runApp(const NookApp());
 
@@ -623,36 +624,19 @@ class _OwnerRegistrationScreenState extends State<OwnerRegistrationScreen> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    Row(children: [
-                      const Expanded(child: Divider(color: Color(0xFFE8D8CC), thickness: 1)),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        child: Text('Or login with', style: TextStyle(
-                          color: muted, fontSize: 13, fontWeight: FontWeight.w500)),
-                      ),
-                      const Expanded(child: Divider(color: Color(0xFFE8D8CC), thickness: 1)),
-                    ]),
-                    const SizedBox(height: 13),
-                    SizedBox(
-                      height: 50,
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OwnerLoginScreen())),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: ink,
-                          side: const BorderSide(color: Color(0xFFE8DED8), width: 1.3),
-                          shape: const StadiumBorder(),
-                          backgroundColor: const Color(0xFFFFFCFA),
-                          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                        ),
-                        child: const Text('Login'),
-                      ),
-                    ),
-                    const SizedBox(height: 15),
                     Center(
                       child: Text.rich(
                         TextSpan(children: [
                           const TextSpan(text: 'Already have an account? '),
-                          TextSpan(text: 'Login', style: const TextStyle(color: orange, fontWeight: FontWeight.w800)),
+                          TextSpan(
+                            text: 'Login',
+                            style: const TextStyle(color: orange, fontWeight: FontWeight.w800),
+                            recognizer: TapGestureRecognizer()
+                              ..onTap = () => Navigator.push(
+                                context,
+                                MaterialPageRoute(builder: (_) => const OwnerLoginScreen()),
+                              ),
+                          ),
                         ]),
                         style: const TextStyle(color: ink, fontSize: 14),
                       ),
@@ -707,12 +691,14 @@ class _OwnerHeroIllustration extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     width: double.infinity,
-    height: 128,
+    height: 190,
     child: Image.asset(
       'assets/nook_owner_hero_3d.jpg',
       fit: BoxFit.contain,
       alignment: Alignment.center,
-      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+      errorBuilder: (_, __, ___) => const Center(
+        child: Icon(Icons.apartment_rounded, color: orange, size: 112),
+      ),
     ),
   );
 }
