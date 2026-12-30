@@ -22,6 +22,15 @@ void main() {
     expect(find.text('Register Now'), findsOneWidget);
   });
 
+  testWidgets('Tenant role opens tenant registration and demo OTP flow', (tester) async {
+    await tester.pumpWidget(const NookApp());
+    await tester.tap(find.text('Tenant').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Tenant Registration'), findsOneWidget);
+    expect(find.text('Building Joining Code'), findsOneWidget);
+    expect(find.text('Register Now'), findsOneWidget);
+  });
+
   testWidgets('Admin route opens separate operations console', (tester) async {
     await tester.pumpWidget(const NookApp());
     Navigator.of(tester.element(find.text('Owner'))).pushNamed('/admin');
