@@ -703,130 +703,18 @@ class _RegistrationCornerPainter extends CustomPainter {
 
 class _OwnerHeroIllustration extends StatelessWidget {
   const _OwnerHeroIllustration();
+
   @override
   Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
     height: 228,
-    width: 520,
-    child: CustomPaint(painter: _OwnerHeroPainter()),
+    child: Image.asset(
+      'assets/nook_owner_hero_3d.jpg',
+      fit: BoxFit.contain,
+      alignment: Alignment.center,
+      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+    ),
   );
-}
-
-class _OwnerHeroPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size s) {
-    final orangePaint = Paint()..color = orange;
-    final pale = Paint()..color = const Color(0xFFFFE8D5);
-    final glass = Paint()..color = const Color(0xFF8EB7C5);
-    final building = Paint()..color = const Color(0xFFFFF8F0);
-    final outline = Paint()
-      ..color = const Color(0xFFE9B98F)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-
-    // Soft halo and ground
-    canvas.drawCircle(Offset(s.width * .49, s.height * .48), 70, pale);
-    canvas.drawOval(
-      Rect.fromCenter(center: Offset(s.width * .48, s.height * .91), width: 245, height: 13),
-      Paint()..color = const Color(0xFFFFD6B4),
-    );
-
-    // Rear apartment wing
-    final rear = RRect.fromRectAndRadius(
-      Rect.fromLTWH(s.width * .12, s.height * .34, s.width * .30, s.height * .52),
-      const Radius.circular(5),
-    );
-    canvas.drawRRect(rear, Paint()..color = const Color(0xFFFFE4CB));
-    canvas.drawRRect(rear, outline);
-
-    // Main apartment block
-    final main = RRect.fromRectAndRadius(
-      Rect.fromLTWH(s.width * .31, s.height * .13, s.width * .39, s.height * .73),
-      const Radius.circular(5),
-    );
-    canvas.drawRRect(main, building);
-    canvas.drawRRect(main, outline);
-
-    // Roof cap
-    final roof = Path()
-      ..moveTo(s.width * .28, s.height * .16)
-      ..lineTo(s.width * .50, s.height * .04)
-      ..lineTo(s.width * .73, s.height * .16)
-      ..close();
-    canvas.drawPath(roof, orangePaint);
-    final roofInset = Path()
-      ..moveTo(s.width * .33, s.height * .16)
-      ..lineTo(s.width * .50, s.height * .075)
-      ..lineTo(s.width * .68, s.height * .16)
-      ..close();
-    canvas.drawPath(roofInset, Paint()..color = const Color(0xFFFFF4E9));
-
-    // Windows on main building
-    for (int row = 0; row < 3; row++) {
-      for (int col = 0; col < 3; col++) {
-        final rect = Rect.fromLTWH(
-          s.width * (.36 + col * .105),
-          s.height * (.25 + row * .16),
-          s.width * .065,
-          s.height * .105,
-        );
-        canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(2)), glass);
-        canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(2)), outline);
-        canvas.drawLine(Offset(rect.center.dx, rect.top), Offset(rect.center.dx, rect.bottom), outline);
-      }
-    }
-
-    // Windows on rear wing
-    for (int row = 0; row < 2; row++) {
-      for (int col = 0; col < 2; col++) {
-        final rect = Rect.fromLTWH(
-          s.width * (.17 + col * .12),
-          s.height * (.43 + row * .19),
-          s.width * .07,
-          s.height * .11,
-        );
-        canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(2)), glass);
-        canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(2)), outline);
-      }
-    }
-
-    // Entrance
-    final door = RRect.fromRectAndRadius(
-      Rect.fromLTWH(s.width * .46, s.height * .66, s.width * .09, s.height * .20),
-      const Radius.circular(4),
-    );
-    canvas.drawRRect(door, Paint()..color = const Color(0xFFDBA77F));
-    canvas.drawRRect(door, outline);
-    canvas.drawCircle(Offset(s.width * .53, s.height * .76), 2, Paint()..color = Colors.white);
-
-    // Trees and shrubs
-    void tree(double x, double y, double scale) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(x - 2 * scale, y, 4 * scale, 22 * scale),
-          const Radius.circular(2),
-        ),
-        Paint()..color = const Color(0xFF9A6745),
-      );
-      canvas.drawCircle(Offset(x, y - 8 * scale), 13 * scale, Paint()..color = const Color(0xFF78A66A));
-      canvas.drawCircle(Offset(x - 8 * scale, y - 2 * scale), 9 * scale, Paint()..color = const Color(0xFF8CB978));
-      canvas.drawCircle(Offset(x + 8 * scale, y - 1 * scale), 9 * scale, Paint()..color = const Color(0xFF69995E));
-    }
-    tree(s.width * .10, s.height * .77, .8);
-    tree(s.width * .79, s.height * .78, .75);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromLTWH(s.width * .07, s.height * .84, s.width * .82, 8), const Radius.circular(5)),
-      Paint()..color = const Color(0xFF8DAF72),
-    );
-
-    // Floating orange add mark
-    canvas.drawCircle(Offset(s.width * .86, s.height * .25), 21, orangePaint);
-    final plus = Paint()..color = Colors.white..strokeWidth = 3.5..strokeCap = StrokeCap.round;
-    canvas.drawLine(Offset(s.width * .86 - 8, s.height * .25), Offset(s.width * .86 + 8, s.height * .25), plus);
-    canvas.drawLine(Offset(s.width * .86, s.height * .25 - 8), Offset(s.width * .86, s.height * .25 + 8), plus);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _OrangeWaveFooter extends StatelessWidget {
