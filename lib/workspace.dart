@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'residential_dashboard.dart';
 
 const _orange = Color(0xFFFF6B00);
 const _cream = Color(0xFFFFF8F1);
@@ -19,100 +20,9 @@ class NookJoinRequests {
   static void add(TenantJoinRequest request) => requests.add(request);
 }
 
-class OwnerDashboardScreen extends StatefulWidget {
-  const OwnerDashboardScreen({super.key});
-  @override
-  State<OwnerDashboardScreen> createState() => _OwnerDashboardScreenState();
-}
-class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
-  int _tab = 0;
-  final List<Map<String, dynamic>> _properties = [];
-  @override
-  Widget build(BuildContext context) {
-    final pages = [
-      _overview(), _propertyList(), const _SimpleSection(title: 'Bookings', subtitle: 'Manage tenant enquiries and booking requests.', icon: Icons.calendar_month_rounded),
-      const _SimpleSection(title: 'Payments', subtitle: 'Track rent, due amounts and payment history.', icon: Icons.payments_rounded),
-      const _SimpleSection(title: 'Profile', subtitle: 'Your owner account and preferences.', icon: Icons.person_rounded),
-    ];
-    return Scaffold(backgroundColor: _cream, body: SafeArea(child: pages[_tab]),
-      bottomNavigationBar: NavigationBar(
-        backgroundColor: Colors.white, indicatorColor: const Color(0xFFFFE5D2),
-        selectedIndex: _tab, onDestinationSelected: (v) => setState(() => _tab = v),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.grid_view_rounded), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.apartment_rounded), label: 'Properties'),
-          NavigationDestination(icon: Icon(Icons.event_available_rounded), label: 'Bookings'),
-          NavigationDestination(icon: Icon(Icons.currency_rupee_rounded), label: 'Payments'),
-          NavigationDestination(icon: Icon(Icons.person_outline_rounded), label: 'Profile'),
-        ],
-      ));
-  }
-  Widget _header() => Row(children: [
-    const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('NOOK', style: TextStyle(color: _orange, fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: 1)),
-      Text('Owner workspace', style: TextStyle(color: _muted, fontSize: 13)),
-    ])),
-    IconButton(onPressed: () {}, icon: const Icon(Icons.notifications_none_rounded, color: _ink)),
-    CircleAvatar(backgroundColor: const Color(0xFFFFE5D2), child: const Icon(Icons.person, color: _orange)),
-  ]);
-  Widget _overview() => ListView(padding: const EdgeInsets.all(20), children: [
-    _header(), const SizedBox(height: 24),
-    const Text('Good to see you!', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: _ink)),
-    const Text('Here is what is happening with your properties.', style: TextStyle(color: _muted)),
-    const SizedBox(height: 20),
-    Row(children: [
-      Expanded(child: _stat('Properties', '${_properties.length}', Icons.apartment_rounded)),
-      const SizedBox(width: 10), Expanded(child: _stat('Active listings', '${_properties.length}', Icons.visibility_rounded)),
-    ]),
-    const SizedBox(height: 10),
-    Row(children: [
-      Expanded(child: _stat('Bookings', '0', Icons.event_available_rounded)),
-      const SizedBox(width: 10), Expanded(child: _stat('Rent collected', '₹0', Icons.currency_rupee_rounded)),
-    ]),
-    const SizedBox(height: 24),
-    Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-      const Text('Quick actions', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: _ink)),
-      TextButton(onPressed: () => setState(() => _tab = 1), child: const Text('View all')),
-    ]),
-    Row(children: [
-      Expanded(child: _action('Add property', Icons.add_home_work_rounded, _addProperty)),
-      const SizedBox(width: 10),
-      Expanded(child: _action('View enquiries', Icons.mark_email_unread_outlined, () => setState(() => _tab = 2))),
-    ]),
-    const SizedBox(height: 22),
-    const Text('Recent properties', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: _ink)),
-    const SizedBox(height: 10),
-    if (_properties.isEmpty) _empty('No properties added yet', 'Add your first property to start listing on NOOK.'),
-    ..._properties.take(3).map(_propertyCard),
-  ]);
-  Widget _propertyList() => ListView(padding: const EdgeInsets.all(20), children: [
-    _header(), const SizedBox(height: 20),
-    Row(children: [const Expanded(child: Text('My properties', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: _ink))), IconButton(onPressed: _addProperty, icon: const Icon(Icons.add_circle, color: _orange, size: 32))]),
-    if (_properties.isEmpty) _empty('Your property list is empty', 'Add a hostel, PG, flat, house, room, shop or office.'),
-    ..._properties.map(_propertyCard),
-  ]);
-  Widget _stat(String label, String value, IconData icon) => Container(
-    padding: const EdgeInsets.all(15), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: _line)),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Icon(icon, color: _orange), const SizedBox(height: 12),
-      Text(value, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: _ink)),
-      Text(label, style: const TextStyle(color: _muted, fontSize: 12)),
-    ]));
-  Widget _action(String label, IconData icon, VoidCallback tap) => InkWell(onTap: tap, borderRadius: BorderRadius.circular(18), child: Container(
-    padding: const EdgeInsets.all(17), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: _line)),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(icon, color: _orange, size: 28), const SizedBox(height: 12), Text(label, style: const TextStyle(fontWeight: FontWeight.w700, color: _ink))])));
-  Widget _empty(String title, String subtitle) => Container(
-    padding: const EdgeInsets.all(24), margin: const EdgeInsets.symmetric(vertical: 14),
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: _line)),
-    child: Column(children: [const Icon(Icons.home_work_outlined, size: 48, color: _orange), const SizedBox(height: 10), Text(title, style: const TextStyle(fontWeight: FontWeight.w800, color: _ink)), const SizedBox(height: 5), Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(color: _muted))]));
-  Widget _propertyCard(Map<String, dynamic> p) => Container(
-    margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(15),
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: _line)),
-    child: Row(children: [Container(width: 52, height: 52, decoration: BoxDecoration(color: const Color(0xFFFFEBDD), borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.apartment, color: _orange, size: 28)), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(p['name'], style: const TextStyle(fontWeight: FontWeight.w800, color: _ink)), Text('${p['mode']} • ${p['kind']}', style: const TextStyle(color: _muted, fontSize: 12)), Text(p['city'], style: const TextStyle(color: _muted, fontSize: 12))])), const Icon(Icons.chevron_right, color: _muted)]));
-  Future<void> _addProperty() async {
-    final result = await Navigator.push<Map<String, dynamic>>(context, MaterialPageRoute(builder: (_) => const AddPropertyScreen()));
-    if (result != null && mounted) setState(() => _properties.add(result));
-  }
+class OwnerDashboardScreen extends StatelessWidget {
+ const OwnerDashboardScreen({super.key});
+ @override Widget build(BuildContext context) => const ResidentialOwnerDashboard();
 }
 
 class _JoiningRequestsPage extends StatelessWidget {
