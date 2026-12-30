@@ -707,7 +707,7 @@ class _OwnerHeroIllustration extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     width: double.infinity,
-    height: 228,
+    height: 128,
     child: Image.asset(
       'assets/nook_owner_hero_3d.jpg',
       fit: BoxFit.contain,
