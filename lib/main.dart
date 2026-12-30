@@ -485,7 +485,7 @@ class _OwnerRegistrationScreenState extends State<OwnerRegistrationScreen> {
                         style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: muted),
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 12),
                     const Center(child: _OwnerHeroIllustration()),
                     const SizedBox(height: 8),
                     const Center(
@@ -500,11 +500,11 @@ class _OwnerRegistrationScreenState extends State<OwnerRegistrationScreen> {
                     const SizedBox(height: 4),
                     const Center(
                       child: Text(
-                        'Create your owner account',
+                        'List your property and reach more people',
                         style: TextStyle(fontSize: 17, color: muted, fontWeight: FontWeight.w500),
                       ),
                     ),
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 18),
                     _field(
                       _name, 'Full Name', Icons.person,
                       validator: (v) => (v == null || v.trim().length < 2) ? 'Enter your full name' : null,
@@ -657,8 +657,8 @@ class _OwnerHeroIllustration extends StatelessWidget {
   const _OwnerHeroIllustration();
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: 158,
-    width: 300,
+    height: 250,
+    width: 520,
     child: CustomPaint(painter: _OwnerHeroPainter()),
   );
 }
