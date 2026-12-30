@@ -335,7 +335,112 @@ class RoleEntryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => role == 'Owner'
       ? const OwnerRegistrationScreen()
-      : const TenantDashboardScreen();
+      : const TenantRegistrationScreen();
+}
+
+class TenantRegistrationScreen extends StatefulWidget {
+  const TenantRegistrationScreen({super.key});
+  @override
+  State<TenantRegistrationScreen> createState() => _TenantRegistrationScreenState();
+}
+
+class _TenantRegistrationScreenState extends State<TenantRegistrationScreen> {
+  final _form = GlobalKey<FormState>();
+  final _name = TextEditingController(), _email = TextEditingController();
+  final _phone = TextEditingController(), _city = TextEditingController();
+  final _code = TextEditingController(), _otp = TextEditingController();
+  bool _accepted = false, _otpSent = false, _verified = false;
+  @override
+  void dispose() {
+    _name.dispose(); _email.dispose(); _phone.dispose(); _city.dispose();
+    _code.dispose(); _otp.dispose(); super.dispose();
+  }
+  InputDecoration _field(String label, IconData icon) => InputDecoration(
+    labelText: label, prefixIcon: Icon(icon, color: orange), filled: true,
+    fillColor: Colors.white, border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16)));
+  Widget _input(TextEditingController c, String label, IconData icon,
+      {TextInputType type = TextInputType.text}) => Padding(
+    padding: const EdgeInsets.only(bottom: 13),
+    child: TextFormField(controller: c, keyboardType: type,
+      decoration: _field(label, icon),
+      validator: (v) => v == null || v.trim().isEmpty ? 'Required field' : null));
+  void _sendDemoOtp() {
+    if (!_form.currentState!.validate() || !_accepted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Complete all fields and accept Terms & Privacy.')));
+      return;
+    }
+    setState(() => _otpSent = true);
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      content: Text('Demo mode: OTP delivery is not connected yet. Enter any 6 digits to preview verification.')));
+  }
+  void _verifyDemoOtp() {
+    if (_otp.text.trim().length != 6 || int.tryParse(_otp.text.trim()) == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Enter a 6-digit demo OTP.')));
+      return;
+    }
+    NookJoinRequests.add(TenantJoinRequest(
+      name: _name.text.trim(), email: _email.text.trim(),
+      phone: _phone.text.trim(), city: _city.text.trim(),
+      buildingCode: _code.text.trim()));
+    setState(() => _verified = true);
+  }
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(backgroundColor: cream, title: const Text('Tenant Registration')),
+    body: SafeArea(child: ListView(padding: const EdgeInsets.all(20), children: [
+      const Text('Join your building', style: TextStyle(fontSize: 27,
+        fontWeight: FontWeight.w800, color: ink)),
+      const SizedBox(height: 6),
+      const Text('Enter your details and the permanent building joining code shared by the owner.',
+        style: TextStyle(color: muted)),
+      const SizedBox(height: 22),
+      if (_verified) ...[
+        const Icon(Icons.verified_rounded, color: Colors.green, size: 64),
+        const Text('Phone number verified!', textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: ink)),
+        const SizedBox(height: 8),
+        const Text('Your request is now pending owner approval. The owner will review your details. You do not need to do anything else here.',
+          textAlign: TextAlign.center, style: TextStyle(color: muted)),
+        const SizedBox(height: 18),
+        FilledButton(onPressed: () => Navigator.pop(context),
+          style: FilledButton.styleFrom(backgroundColor: orange),
+          child: const Text('Done')),
+      ] else ...[
+        Form(key: _form, child: Column(children: [
+          _input(_name, 'Full Name', Icons.person_outline),
+          _input(_email, 'Email Address', Icons.email_outlined, type: TextInputType.emailAddress),
+          _input(_phone, 'Phone Number', Icons.phone_outlined, type: TextInputType.phone),
+          _input(_city, 'City', Icons.location_city),
+          _input(_code, 'Building Joining Code', Icons.key_outlined),
+        ])),
+        CheckboxListTile(value: _accepted,
+          onChanged: (v) => setState(() => _accepted = v ?? false),
+          contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading,
+          title: const Text('I agree to the Terms & Conditions and Privacy Policy.',
+            style: TextStyle(fontSize: 13))),
+        if (!_otpSent) SizedBox(height: 52, child: FilledButton(
+          onPressed: _sendDemoOtp,
+          style: FilledButton.styleFrom(backgroundColor: orange),
+          child: const Text('Register Now'))),
+        if (_otpSent) ...[
+          const Text('Demo OTP verification', style: TextStyle(
+            fontSize: 18, fontWeight: FontWeight.w800, color: ink)),
+          const SizedBox(height: 6),
+          const Text('Real SMS OTP will be connected with the backend later.',
+            style: TextStyle(color: muted)),
+          const SizedBox(height: 12),
+          TextField(controller: _otp, keyboardType: TextInputType.number,
+            maxLength: 6, decoration: _field('Enter 6-digit OTP', Icons.sms_outlined)),
+          SizedBox(height: 52, child: FilledButton(
+            onPressed: _verifyDemoOtp,
+            style: FilledButton.styleFrom(backgroundColor: orange),
+            child: const Text('Verify OTP'))),
+        ],
+      ],
+    ])));
 }
 
 class OwnerRegistrationScreen extends StatefulWidget {
