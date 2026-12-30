@@ -391,6 +391,12 @@ class _TenantRegistrationScreenState extends State<TenantRegistrationScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(backgroundColor: cream, title: const Text('Tenant Registration')),
     body: SafeArea(child: ListView(padding: const EdgeInsets.all(20), children: [
+      Center(child: SizedBox(
+        height: 150, width: 230,
+        child: Image.asset('assets/tenant.png', fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) => const Icon(Icons.person_pin, size: 110, color: orange)),
+      )),
+      const SizedBox(height: 10),
       const Text('Join your building', style: TextStyle(fontSize: 27,
         fontWeight: FontWeight.w800, color: ink)),
       const SizedBox(height: 6),
@@ -439,6 +445,21 @@ class _TenantRegistrationScreenState extends State<TenantRegistrationScreen> {
             style: FilledButton.styleFrom(backgroundColor: orange),
             child: const Text('Verify OTP'))),
         ],
+        const SizedBox(height: 20),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          const Text('Already have an account?',
+            style: TextStyle(color: ink, fontSize: 14)),
+          TextButton(
+            onPressed: () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const TenantLoginScreen())),
+            style: TextButton.styleFrom(foregroundColor: orange,
+              padding: const EdgeInsets.symmetric(horizontal: 5),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+            child: const Text('Login', style: TextStyle(
+              fontSize: 14, fontWeight: FontWeight.w800)),
+          ),
+        ]),
       ],
     ])));
 }
@@ -885,6 +906,69 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       ))),
     );
   }
+}
+
+class TenantLoginScreen extends StatefulWidget {
+  const TenantLoginScreen({super.key});
+  @override
+  State<TenantLoginScreen> createState() => _TenantLoginScreenState();
+}
+class _TenantLoginScreenState extends State<TenantLoginScreen> {
+  final _phone = TextEditingController();
+  final _password = TextEditingController();
+  bool _visible = false;
+  @override
+  void dispose() { _phone.dispose(); _password.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: cream,
+    appBar: AppBar(backgroundColor: cream, elevation: 0,
+      leading: IconButton(onPressed: () => Navigator.pop(context),
+        icon: const Icon(Icons.arrow_back, color: ink))),
+    body: SafeArea(child: Center(child: SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const SizedBox(height: 28),
+          const SizedBox(height: 62, child: CustomPaint(painter: NookWordmarkPainter())),
+          const Center(child: Text('Every space. One place.', style: TextStyle(color: muted))),
+          const SizedBox(height: 52),
+          const Text('Welcome Back', textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 30, color: ink, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          const Text('Login to your NOOK tenant account', textAlign: TextAlign.center,
+            style: TextStyle(color: muted, fontSize: 15)),
+          const SizedBox(height: 34),
+          TextField(controller: _phone, keyboardType: TextInputType.phone,
+            decoration: InputDecoration(prefixIcon: const Icon(Icons.phone),
+              hintText: 'Mobile Number (+91)', filled: true, fillColor: Colors.white,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)))),
+          const SizedBox(height: 14),
+          TextField(controller: _password, obscureText: !_visible,
+            decoration: InputDecoration(prefixIcon: const Icon(Icons.lock),
+              hintText: 'Password', filled: true, fillColor: Colors.white,
+              suffixIcon: IconButton(icon: Icon(_visible ? Icons.visibility : Icons.visibility_off),
+                onPressed: () => setState(() => _visible = !_visible)),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)))),
+          const SizedBox(height: 24),
+          SizedBox(height: 54, child: ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: orange,
+              foregroundColor: Colors.white, shape: const StadiumBorder()),
+            onPressed: () {
+              if (_phone.text.trim().length != 10 || _password.text.isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                  content: Text('Enter your 10-digit mobile number and password.')));
+                return;
+              }
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                content: Text('Tenant login UI is ready. Authentication backend is not connected yet.')));
+            },
+            child: const Text('Login', style: TextStyle(fontSize: 17,
+              fontWeight: FontWeight.w700)))),
+        ]),
+      ),
+    ))),
+  );
 }
 
 class OwnerLoginScreen extends StatefulWidget {
