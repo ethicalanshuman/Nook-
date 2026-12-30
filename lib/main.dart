@@ -436,134 +436,231 @@ class _OwnerRegistrationScreenState extends State<OwnerRegistrationScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: cream,
-    body: SafeArea(child: LayoutBuilder(builder: (context, box) =>
-      SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
-        child: Center(child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: Form(key: _formKey, child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Align(alignment: Alignment.centerLeft, child: IconButton(
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.arrow_back, color: ink))),
-              const SizedBox(height: 2),
-              const Center(child: SizedBox(width: 230, height: 62,
-                child: CustomPaint(painter: NookWordmarkPainter()))),
-              const Center(child: Text('Every space. One place.',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: muted))),
-              const SizedBox(height: 20),
-              const Center(child: _OwnerHeroIllustration()),
-              const SizedBox(height: 8),
-              const Center(child: Text.rich(TextSpan(children: [
-                TextSpan(text: 'Owner ', style: TextStyle(color: orange)),
-                TextSpan(text: 'Registration', style: TextStyle(color: ink)),
-              ]), style: TextStyle(fontSize: 29, fontWeight: FontWeight.w800, letterSpacing: -1))),
-              const SizedBox(height: 4),
-              const Center(child: Text('Create your owner account',
-                style: TextStyle(fontSize: 17, color: muted, fontWeight: FontWeight.w500))),
-              const SizedBox(height: 22),
-              _field(_name, 'Full Name', Icons.person,
-                validator: (v) => (v == null || v.trim().length < 2) ? 'Enter your full name' : null),
-              const SizedBox(height: 12),
-              _field(_email, 'Email Address', Icons.email_outlined,
-                keyboard: TextInputType.emailAddress,
-                validator: (v) => (v == null || !v.trim().contains('@') || !v.trim().split('@').last.contains('.')) ? 'Enter a valid email address' : null),
-              const SizedBox(height: 12),
-              Row(children: [
-                Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 17),
-                  decoration: BoxDecoration(color: const Color(0xFFFFFCFA),
-                    border: Border.all(color: const Color(0xFFE8DED8), width: 1.4),
-                    borderRadius: BorderRadius.circular(20)),
-                  child: const Text('+91  ▾', style: TextStyle(fontWeight: FontWeight.w700, color: ink))),
-                const SizedBox(width: 9),
-                Expanded(child: _field(_phone, 'Mobile Number', Icons.phone,
-                  keyboard: TextInputType.phone,
-                  validator: (v) => (v == null || v.trim().length != 10 || int.tryParse(v.trim()) == null) ? 'Enter 10-digit mobile number' : null)),
-              ]),
-              const SizedBox(height: 17),
-              const Text('I am registering as:', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ink)),
-              const SizedBox(height: 9),
-              Row(children: [
-                _ownerChoice('Hostel', Icons.apartment, 'Hostel Owner', 'Hostel / PG / Dormitory'),
-                const SizedBox(width: 10),
-                _ownerChoice('Residential', Icons.home, 'Residential Owner', 'Apartment / Building / Rooms'),
-              ]),
-              const SizedBox(height: 14),
-              _field(_password, 'Create Password', Icons.lock,
-                obscure: !_showPassword,
-                suffix: IconButton(icon: Icon(_showPassword ? Icons.visibility : Icons.visibility_off, color: muted),
-                  onPressed: () => setState(() => _showPassword = !_showPassword)),
-                validator: (v) => (v == null || v.length < 8 || !v.contains(RegExp(r'[A-Z]')) || !v.contains(RegExp(r'[a-z]')) || !v.contains(RegExp(r'[0-9]')) || !v.contains(RegExp(r'[^A-Za-z0-9]'))) ? 'Use 8+ chars with upper, lower, number & symbol' : null),
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: cream,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: IconButton(
+                        onPressed: () => Navigator.pop(context),
+                        icon: const Icon(Icons.arrow_back, color: ink),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    const Center(
+                      child: SizedBox(
+                        width: 230,
+                        height: 62,
+                        child: CustomPaint(painter: NookWordmarkPainter()),
+                      ),
+                    ),
+                    const Center(
+                      child: Text(
+                        'Every space. One place.',
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: muted),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    const Center(child: _OwnerHeroIllustration()),
+                    const SizedBox(height: 8),
+                    const Center(
+                      child: Text.rich(
+                        TextSpan(children: [
+                          TextSpan(text: 'Owner ', style: TextStyle(color: orange)),
+                          TextSpan(text: 'Registration', style: TextStyle(color: ink)),
+                        ]),
+                        style: TextStyle(fontSize: 29, fontWeight: FontWeight.w800, letterSpacing: -1),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    const Center(
+                      child: Text(
+                        'Create your owner account',
+                        style: TextStyle(fontSize: 17, color: muted, fontWeight: FontWeight.w500),
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    _field(
+                      _name, 'Full Name', Icons.person,
+                      validator: (v) => (v == null || v.trim().length < 2) ? 'Enter your full name' : null,
+                    ),
+                    const SizedBox(height: 12),
+                    _field(
+                      _email, 'Email Address', Icons.email_outlined,
+                      keyboard: TextInputType.emailAddress,
+                      validator: (v) => (v == null || !v.trim().contains('@') || !v.trim().split('@').last.contains('.')) ? 'Enter a valid email address' : null,
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 17),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFFCFA),
+                            border: Border.all(color: const Color(0xFFE8DED8), width: 1.4),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: const Text('+91  ▾', style: TextStyle(fontWeight: FontWeight.w700, color: ink)),
+                        ),
+                        const SizedBox(width: 9),
+                        Expanded(
+                          child: _field(
+                            _phone, 'Mobile Number', Icons.phone,
+                            keyboard: TextInputType.phone,
+                            validator: (v) => (v == null || v.trim().length != 10 || int.tryParse(v.trim()) == null) ? 'Enter 10-digit mobile number' : null,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 17),
+                    const Text('I am registering as:', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ink)),
+                    const SizedBox(height: 9),
+                    Row(
+                      children: [
+                        _ownerChoice('Hostel', Icons.apartment, 'Hostel Owner', 'Hostel / PG / Dormitory'),
+                        const SizedBox(width: 10),
+                        _ownerChoice('Residential', Icons.home, 'Residential Owner', 'Apartment / Building / Rooms'),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    _field(
+                      _password, 'Create Password', Icons.lock,
+                      obscure: !_showPassword,
+                      suffix: IconButton(
+                        icon: Icon(_showPassword ? Icons.visibility : Icons.visibility_off, color: muted),
+                        onPressed: () => setState(() => _showPassword = !_showPassword),
+                      ),
+                      validator: (v) => (v == null || v.length < 8 || !v.contains(RegExp(r'[A-Z]')) || !v.contains(RegExp(r'[a-z]')) || !v.contains(RegExp(r'[0-9]')) || !v.contains(RegExp(r'[^A-Za-z0-9]'))) ? 'Use 8+ chars with upper, lower, number & symbol' : null,
+                    ),
+                    const SizedBox(height: 12),
+                    _field(
+                      _confirm, 'Re-enter Create Password', Icons.lock,
+                      obscure: !_showConfirm,
+                      suffix: IconButton(
+                        icon: Icon(_showConfirm ? Icons.visibility : Icons.visibility_off, color: muted),
+                        onPressed: () => setState(() => _showConfirm = !_showConfirm),
+                      ),
+                      validator: (v) => v != _password.text ? 'Passwords do not match' : null,
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(color: const Color(0xFFFFF1E7), borderRadius: BorderRadius.circular(16)),
+                      child: const Text(
+                        'Strong password: 8+ characters, uppercase and lowercase letters, a number and a special character.',
+                        style: TextStyle(color: muted, fontSize: 12, height: 1.4),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Checkbox(
+                          value: _accepted,
+                          activeColor: orange,
+                          onChanged: (v) => setState(() => _accepted = v ?? false),
+                        ),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 11),
+                            child: Text.rich(
+                              TextSpan(children: [
+                                const TextSpan(text: 'I agree to the '),
+                                TextSpan(text: 'Terms & Conditions', style: const TextStyle(color: orange, fontWeight: FontWeight.w700)),
+                                const TextSpan(text: ' and '),
+                                TextSpan(text: 'Privacy Policy', style: const TextStyle(color: orange, fontWeight: FontWeight.w700)),
+                              ]),
+                              style: const TextStyle(color: ink, fontSize: 14),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 58,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: orange,
+                          foregroundColor: Colors.white,
+                          shape: const StadiumBorder(),
+                          elevation: 0,
+                          textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                        ),
+                        onPressed: () {
+                          final valid = _formKey.currentState?.validate() ?? false;
+                          if (!valid) return;
+                          if (!_accepted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Please accept Terms & Conditions and Privacy Policy.')),
+                            );
+                            return;
+                          }
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Details validated. OTP verification will be the next screen.')),
+                          );
+                        },
+                        child: const Text('Register Now'),
+                      ),
+                    ),
+                    const SizedBox(height: 15),
+                    const Row(
+                      children: [
+                        Expanded(child: Divider(color: Color(0xFFD8C9BE))),
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 12),
+                          child: Text('Or register with', style: TextStyle(color: muted, fontWeight: FontWeight.w500)),
+                        ),
+                        Expanded(child: Divider(color: Color(0xFFD8C9BE))),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Google sign-up will be connected during authentication setup.')),
+                      ),
+                      icon: const Icon(Icons.g_mobiledata, color: Color(0xFF4285F4), size: 30),
+                      label: const Text('Continue with Google'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: ink,
+                        side: const BorderSide(color: Color(0xFFE5D8D0)),
+                        shape: const StadiumBorder(),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    const SizedBox(height: 17),
+                    Center(
+                      child: Text.rich(
+                        TextSpan(children: [
+                          const TextSpan(text: 'Already have an account? '),
+                          TextSpan(text: 'Login', style: const TextStyle(color: orange, fontWeight: FontWeight.w800)),
+                        ]),
+                        style: const TextStyle(color: ink, fontSize: 15),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    const _OrangeWaveFooter(),
+                  ],
+                ),
               ),
-              const SizedBox(height: 12),
-              _field(_confirm, 'Re-enter Create Password', Icons.lock,
-                obscure: !_showConfirm,
-                suffix: IconButton(icon: Icon(_showConfirm ? Icons.visibility : Icons.visibility_off, color: muted),
-                  onPressed: () => setState(() => _showConfirm = !_showConfirm)),
-                validator: (v) => v != _password.text ? 'Passwords do not match' : null),
-              const SizedBox(height: 12),
-              Container(padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: const Color(0xFFFFF1E7), borderRadius: BorderRadius.circular(16)),
-                child: const Text('Strong password: 8+ characters, uppercase and lowercase letters, a number and a special character.',
-                  style: TextStyle(color: muted, fontSize: 12, height: 1.4))),
-              const SizedBox(height: 12),
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Checkbox(value: _accepted, activeColor: orange,
-                  onChanged: (v) => setState(() => _accepted = v ?? false)),
-                Expanded(child: Padding(padding: const EdgeInsets.only(top: 11),
-                  child: Text.rich(TextSpan(children: [
-                    const TextSpan(text: 'I agree to the '),
-                    TextSpan(text: 'Terms & Conditions', style: const TextStyle(color: orange, fontWeight: FontWeight.w700)),
-                    const TextSpan(text: ' and '),
-                    TextSpan(text: 'Privacy Policy', style: const TextStyle(color: orange, fontWeight: FontWeight.w700)),
-                  ]), style: const TextStyle(color: ink, fontSize: 14)))),
-              ]),
-              const SizedBox(height: 8),
-              SizedBox(height: 58, child: ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: orange, foregroundColor: Colors.white,
-                  shape: const StadiumBorder(), elevation: 0, textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                onPressed: () {
-                  final valid = _formKey.currentState?.validate() ?? false;
-                  if (!valid) return;
-                  if (!_accepted) {
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please accept Terms & Conditions and Privacy Policy.')));
-                    return;
-                  }
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Details validated. OTP verification will be the next screen.')));
-                },
-                child: const Text('Register Now'))),
-              const SizedBox(height: 15),
-              const Row(children: [
-                Expanded(child: Divider(color: Color(0xFFD8C9BE))),
-                Padding(padding: EdgeInsets.symmetric(horizontal: 12),
-                  child: Text('Or register with', style: TextStyle(color: muted, fontWeight: FontWeight.w500))),
-                Expanded(child: Divider(color: Color(0xFFD8C9BE))),
-              ]),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Google sign-up will be connected during authentication setup.'))),
-                icon: const Icon(Icons.g_mobiledata, color: Color(0xFF4285F4), size: 30),
-                label: const Text('Continue with Google'),
-                style: OutlinedButton.styleFrom(foregroundColor: ink, side: const BorderSide(color: Color(0xFFE5D8D0)),
-                  shape: const StadiumBorder(), padding: const EdgeInsets.symmetric(vertical: 14),
-                  textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-              ),
-              const SizedBox(height: 17),
-              Center(child: Text.rich(TextSpan(children: [
-                const TextSpan(text: 'Already have an account? '),
-                TextSpan(text: 'Login', style: const TextStyle(color: orange, fontWeight: FontWeight.w800)),
-              ]), style: const TextStyle(color: ink, fontSize: 15))),
-              const SizedBox(height: 18),
-              const _OrangeWaveFooter(),
-            ],
-          )),
-        )),
+            ),
+          ),
+        ),
       ),
-    )),
-  );
+    );
+  }
 }
 
 class _OwnerHeroIllustration extends StatelessWidget {
