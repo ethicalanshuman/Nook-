@@ -30,6 +30,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Tenant Registration'), findsOneWidget);
     expect(find.text('Building Joining Code'), findsOneWidget);
+    // The registration form is scrollable; bring the action into the test viewport.
+    await tester.ensureVisible(find.text('Register Now'));
+    await tester.pumpAndSettle();
     expect(find.text('Register Now'), findsOneWidget);
   });
 
