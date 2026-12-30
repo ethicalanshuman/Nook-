@@ -470,8 +470,7 @@ class _OwnerRegistrationScreenState extends State<OwnerRegistrationScreen> {
               const SizedBox(height: 12),
               _field(_email, 'Email Address', Icons.email_outlined,
                 keyboard: TextInputType.emailAddress,
-                validator: (v) => (v == null || !RegExp(r'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+
-).hasMatch(v.trim())) ? 'Enter a valid email address' : null),
+                validator: (v) => (v == null || !v.trim().contains('@') || !v.trim().split('@').last.contains('.')) ? 'Enter a valid email address' : null),
               const SizedBox(height: 12),
               Row(children: [
                 Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 17),
@@ -482,8 +481,7 @@ class _OwnerRegistrationScreenState extends State<OwnerRegistrationScreen> {
                 const SizedBox(width: 9),
                 Expanded(child: _field(_phone, 'Mobile Number', Icons.phone,
                   keyboard: TextInputType.phone,
-                  validator: (v) => (v == null || !RegExp(r'^\\d{10}
-).hasMatch(v.trim())) ? 'Enter 10-digit mobile number' : null)),
+                  validator: (v) => (v == null || v.trim().length != 10 || int.tryParse(v.trim()) == null) ? 'Enter 10-digit mobile number' : null)),
               ]),
               const SizedBox(height: 17),
               const Text('I am registering as:', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ink)),
@@ -498,8 +496,7 @@ class _OwnerRegistrationScreenState extends State<OwnerRegistrationScreen> {
                 obscure: !_showPassword,
                 suffix: IconButton(icon: Icon(_showPassword ? Icons.visibility : Icons.visibility_off, color: muted),
                   onPressed: () => setState(() => _showPassword = !_showPassword)),
-                validator: (v) => (v == null || !RegExp(r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).{8,}
-).hasMatch(v)) ? 'Use 8+ chars with upper, lower, number & symbol' : null),
+                validator: (v) => (v == null || v.length < 8 || !v.contains(RegExp(r'[A-Z]')) || !v.contains(RegExp(r'[a-z]')) || !v.contains(RegExp(r'[0-9]')) || !v.contains(RegExp(r'[^A-Za-z0-9]'))) ? 'Use 8+ chars with upper, lower, number & symbol' : null),
               ),
               const SizedBox(height: 12),
               _field(_confirm, 'Re-enter Create Password', Icons.lock,
