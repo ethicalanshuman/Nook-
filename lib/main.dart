@@ -458,6 +458,20 @@ class _OwnerRegistrationScreenState extends State<OwnerRegistrationScreen> {
                       ),
                     ),
                     const SizedBox(height: 2),
+                    // A restrained premium accent above the brand mark.
+                    Center(
+                      child: Container(
+                        width: 74,
+                        height: 3,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(8),
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFFFFE0C4), orange, Color(0xFFFFE0C4)],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
                     const Center(
                       child: SizedBox(
                         width: 230,
