@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'workspace.dart';
 
 void main() => runApp(const NookApp());
 
@@ -331,23 +332,7 @@ class RoleEntryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => role == 'Owner'
       ? const OwnerRegistrationScreen()
-      : Scaffold(
-          backgroundColor: cream,
-          appBar: AppBar(backgroundColor: cream, elevation: 0,
-            leading: IconButton(icon: const Icon(Icons.arrow_back, color: ink),
-              onPressed: () => Navigator.pop(context))),
-          body: Center(child: Padding(
-            padding: const EdgeInsets.all(28),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text('Continue as $role', style: const TextStyle(fontSize: 28,
-                fontWeight: FontWeight.w800, color: ink)),
-              const SizedBox(height: 12),
-              const Text('Tenant sign-in will be added in a later build.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: muted, fontSize: 16, height: 1.5)),
-            ]),
-          )),
-        );
+      : const TenantDashboardScreen();
 }
 
 class OwnerRegistrationScreen extends StatefulWidget {
@@ -785,8 +770,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter all 6 OTP digits.')));
                   return;
                 }
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                  content: Text('OTP UI is ready. SMS verification backend will be connected later.')));
+                Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const OwnerDashboardScreen()));
               },
               child: const Text('Verify OTP', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)))),
             const SizedBox(height: 24),
