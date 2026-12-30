@@ -617,9 +617,7 @@ class _OwnerRegistrationScreenState extends State<OwnerRegistrationScreen> {
                             );
                             return;
                           }
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Details validated. OTP verification will be the next screen.')),
-                          );
+                          Navigator.push(context, MaterialPageRoute(builder: (_) => OtpVerificationScreen(phone: '+91 ' + _phone.text.trim())));
                         },
                         child: const Text('Register Now'),
                       ),
@@ -638,9 +636,7 @@ class _OwnerRegistrationScreenState extends State<OwnerRegistrationScreen> {
                     SizedBox(
                       height: 50,
                       child: OutlinedButton(
-                        onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Login will be available soon.')),
-                        ),
+                        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OwnerLoginScreen())),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: ink,
                           side: const BorderSide(color: Color(0xFFE8DED8), width: 1.3),
@@ -849,4 +845,140 @@ class _OrangeWavePainter extends CustomPainter {
   }
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+
+class OtpVerificationScreen extends StatefulWidget {
+  final String phone;
+  const OtpVerificationScreen({super.key, required this.phone});
+  @override
+  State<OtpVerificationScreen> createState() => _OtpVerificationScreenState();
+}
+
+class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
+  final List<TextEditingController> _codes = List.generate(6, (_) => TextEditingController());
+  final List<FocusNode> _focus = List.generate(6, (_) => FocusNode());
+  @override
+  void dispose() {
+    for (final c in _codes) { c.dispose(); }
+    for (final f in _focus) { f.dispose(); }
+    super.dispose();
+  }
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: cream,
+      appBar: AppBar(backgroundColor: cream, elevation: 0,
+        leading: IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: ink))),
+      body: SafeArea(child: Center(child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const SizedBox(height: 25),
+            const SizedBox(height: 62, child: CustomPaint(painter: NookWordmarkPainter())),
+            const Center(child: Text('Every space. One place.', style: TextStyle(color: muted))),
+            const SizedBox(height: 45),
+            const Icon(Icons.verified_user_outlined, color: orange, size: 82),
+            const SizedBox(height: 22),
+            const Text('Verify Your Mobile Number', textAlign: TextAlign.center,
+              style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 12),
+            const Text("We've sent a 6-digit OTP to", textAlign: TextAlign.center, style: TextStyle(color: muted)),
+            const SizedBox(height: 8),
+            Text(widget.phone, textAlign: TextAlign.center,
+              style: const TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 30),
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: List.generate(6, (i) =>
+              SizedBox(width: 46, child: TextField(
+                controller: _codes[i], focusNode: _focus[i], textAlign: TextAlign.center,
+                keyboardType: TextInputType.number, maxLength: 1,
+                decoration: InputDecoration(counterText: '', filled: true, fillColor: Colors.white,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(13)),
+                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(13),
+                    borderSide: const BorderSide(color: orange, width: 2))),
+                onChanged: (v) { if (v.isNotEmpty && i < 5) FocusScope.of(context).requestFocus(_focus[i + 1]); },
+              )))),
+            const SizedBox(height: 28),
+            SizedBox(height: 54, child: ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: orange, foregroundColor: Colors.white,
+                shape: const StadiumBorder()),
+              onPressed: () {
+                final otp = _codes.map((c) => c.text).join();
+                if (otp.length != 6) {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter all 6 OTP digits.')));
+                  return;
+                }
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                  content: Text('OTP UI is ready. SMS verification backend will be connected later.')));
+              },
+              child: const Text('Verify OTP', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)))),
+            const SizedBox(height: 24),
+            const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(Icons.shield_outlined, color: orange, size: 18), SizedBox(width: 8),
+              Text('Your information is secure with NOOK', style: TextStyle(color: muted, fontSize: 12)),
+            ]),
+          ])),
+      ))),
+    );
+  }
+}
+
+class OwnerLoginScreen extends StatefulWidget {
+  const OwnerLoginScreen({super.key});
+  @override
+  State<OwnerLoginScreen> createState() => _OwnerLoginScreenState();
+}
+class _OwnerLoginScreenState extends State<OwnerLoginScreen> {
+  final _phone = TextEditingController();
+  final _password = TextEditingController();
+  bool _visible = false;
+  @override
+  void dispose() { _phone.dispose(); _password.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: cream,
+      appBar: AppBar(backgroundColor: cream, elevation: 0,
+        leading: IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: ink))),
+      body: SafeArea(child: Center(child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const SizedBox(height: 28),
+            const SizedBox(height: 62, child: CustomPaint(painter: NookWordmarkPainter())),
+            const Center(child: Text('Every space. One place.', style: TextStyle(color: muted))),
+            const SizedBox(height: 52),
+            const Text('Welcome Back', textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 30, color: ink, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            const Text('Login to your NOOK owner account', textAlign: TextAlign.center,
+              style: TextStyle(color: muted, fontSize: 15)),
+            const SizedBox(height: 34),
+            TextField(controller: _phone, keyboardType: TextInputType.phone,
+              decoration: InputDecoration(prefixIcon: const Icon(Icons.phone), hintText: 'Mobile Number (+91)',
+                filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)))),
+            const SizedBox(height: 14),
+            TextField(controller: _password, obscureText: !_visible,
+              decoration: InputDecoration(prefixIcon: const Icon(Icons.lock), hintText: 'Password',
+                filled: true, fillColor: Colors.white,
+                suffixIcon: IconButton(icon: Icon(_visible ? Icons.visibility : Icons.visibility_off),
+                  onPressed: () => setState(() => _visible = !_visible)),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)))),
+            const SizedBox(height: 24),
+            SizedBox(height: 54, child: ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: orange, foregroundColor: Colors.white, shape: const StadiumBorder()),
+              onPressed: () {
+                if (_phone.text.trim().length != 10 || _password.text.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                    content: Text('Enter your 10-digit mobile number and password.')));
+                  return;
+                }
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                  content: Text('Login screen is ready. Connect authentication backend to sign in.')));
+              },
+              child: const Text('Login', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)))),
+          ])),
+      ))),
+    );
+  }
 }
