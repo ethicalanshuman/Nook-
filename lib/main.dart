@@ -329,21 +329,291 @@ class RoleEntryScreen extends StatelessWidget {
   const RoleEntryScreen({super.key, required this.role});
 
   @override
+  Widget build(BuildContext context) => role == 'Owner'
+      ? const OwnerRegistrationScreen()
+      : Scaffold(
+          backgroundColor: cream,
+          appBar: AppBar(backgroundColor: cream, elevation: 0,
+            leading: IconButton(icon: const Icon(Icons.arrow_back, color: ink),
+              onPressed: () => Navigator.pop(context))),
+          body: Center(child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text('Continue as $role', style: const TextStyle(fontSize: 28,
+                fontWeight: FontWeight.w800, color: ink)),
+              const SizedBox(height: 12),
+              const Text('Tenant sign-in will be added in a later build.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: muted, fontSize: 16, height: 1.5)),
+            ]),
+          )),
+        );
+}
+
+class OwnerRegistrationScreen extends StatefulWidget {
+  const OwnerRegistrationScreen({super.key});
+  @override
+  State<OwnerRegistrationScreen> createState() => _OwnerRegistrationScreenState();
+}
+
+class _OwnerRegistrationScreenState extends State<OwnerRegistrationScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  final _phone = TextEditingController();
+  final _password = TextEditingController();
+  final _confirm = TextEditingController();
+  String _ownerType = 'Hostel';
+  bool _accepted = false;
+  bool _showPassword = false;
+  bool _showConfirm = false;
+
+  @override
+  void dispose() {
+    _name.dispose(); _email.dispose(); _phone.dispose();
+    _password.dispose(); _confirm.dispose();
+    super.dispose();
+  }
+
+  InputDecoration _decoration(String hint, IconData icon, {Widget? suffix}) =>
+      InputDecoration(
+        hintText: hint,
+        hintStyle: const TextStyle(color: Color(0xFF89838A), fontSize: 16),
+        prefixIcon: Icon(icon, color: const Color(0xFF38363C), size: 22),
+        suffixIcon: suffix,
+        filled: true,
+        fillColor: const Color(0xFFFFFCFA),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 17),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(20),
+          borderSide: const BorderSide(color: Color(0xFFE8DED8), width: 1.4),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(20),
+          borderSide: const BorderSide(color: orange, width: 1.7),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(20),
+          borderSide: const BorderSide(color: Colors.redAccent),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(20),
+          borderSide: const BorderSide(color: Colors.redAccent),
+        ),
+      );
+
+  Widget _field(TextEditingController controller, String hint, IconData icon,
+      {TextInputType keyboard = TextInputType.text, String? Function(String?)? validator,
+       Widget? suffix, bool obscure = false}) =>
+    TextFormField(controller: controller, keyboardType: keyboard,
+      obscureText: obscure, validator: validator, decoration: _decoration(hint, icon, suffix: suffix));
+
+  Widget _ownerChoice(String value, IconData icon, String title, String detail) {
+    final selected = _ownerType == value;
+    return Expanded(child: InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: () => setState(() => _ownerType = value),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFFFFF0E4) : const Color(0xFFFFFCFA),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: selected ? orange : const Color(0xFFE8DED8), width: selected ? 1.7 : 1.3),
+        ),
+        child: Row(children: [
+          Icon(icon, color: selected ? orange : ink, size: 25),
+          const SizedBox(width: 8),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: ink)),
+            const SizedBox(height: 3),
+            Text(detail, style: const TextStyle(fontSize: 10, color: muted)),
+          ])),
+          Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off,
+            color: selected ? orange : const Color(0xFFBEB8B5), size: 20),
+        ]),
+      ),
+    ));
+  }
+
+  @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: cream,
-    appBar: AppBar(backgroundColor: cream, elevation: 0,
-      leading: IconButton(icon: const Icon(Icons.arrow_back, color: ink),
-        onPressed: () => Navigator.pop(context))),
-    body: Center(child: Padding(
-      padding: const EdgeInsets.all(28),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text('Continue as $role', style: const TextStyle(fontSize: 28,
-          fontWeight: FontWeight.w800, color: ink)),
-        const SizedBox(height: 12),
-        const Text('Sign-in and phone verification will be added in the next build.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: muted, fontSize: 16, height: 1.5)),
-      ]),
+    body: SafeArea(child: LayoutBuilder(builder: (context, box) =>
+      SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
+        child: Center(child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: Form(key: _formKey, child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Align(alignment: Alignment.centerLeft, child: IconButton(
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.arrow_back, color: ink))),
+              const SizedBox(height: 2),
+              const Center(child: SizedBox(width: 230, height: 62,
+                child: CustomPaint(painter: NookWordmarkPainter()))),
+              const Center(child: Text('Every space. One place.',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: muted))),
+              const SizedBox(height: 20),
+              const Center(child: _OwnerHeroIllustration()),
+              const SizedBox(height: 8),
+              const Center(child: Text.rich(TextSpan(children: [
+                TextSpan(text: 'Owner ', style: TextStyle(color: orange)),
+                TextSpan(text: 'Registration', style: TextStyle(color: ink)),
+              ]), style: TextStyle(fontSize: 29, fontWeight: FontWeight.w800, letterSpacing: -1))),
+              const SizedBox(height: 4),
+              const Center(child: Text('Create your owner account',
+                style: TextStyle(fontSize: 17, color: muted, fontWeight: FontWeight.w500))),
+              const SizedBox(height: 22),
+              _field(_name, 'Full Name', Icons.person,
+                validator: (v) => (v == null || v.trim().length < 2) ? 'Enter your full name' : null),
+              const SizedBox(height: 12),
+              _field(_email, 'Email Address', Icons.email_outlined,
+                keyboard: TextInputType.emailAddress,
+                validator: (v) => (v == null || !RegExp(r'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+
+).hasMatch(v.trim())) ? 'Enter a valid email address' : null),
+              const SizedBox(height: 12),
+              Row(children: [
+                Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 17),
+                  decoration: BoxDecoration(color: const Color(0xFFFFFCFA),
+                    border: Border.all(color: const Color(0xFFE8DED8), width: 1.4),
+                    borderRadius: BorderRadius.circular(20)),
+                  child: const Text('+91  ▾', style: TextStyle(fontWeight: FontWeight.w700, color: ink))),
+                const SizedBox(width: 9),
+                Expanded(child: _field(_phone, 'Mobile Number', Icons.phone,
+                  keyboard: TextInputType.phone,
+                  validator: (v) => (v == null || !RegExp(r'^\\d{10}
+).hasMatch(v.trim())) ? 'Enter 10-digit mobile number' : null)),
+              ]),
+              const SizedBox(height: 17),
+              const Text('I am registering as:', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ink)),
+              const SizedBox(height: 9),
+              Row(children: [
+                _ownerChoice('Hostel', Icons.apartment, 'Hostel Owner', 'Hostel / PG / Dormitory'),
+                const SizedBox(width: 10),
+                _ownerChoice('Residential', Icons.home, 'Residential Owner', 'Apartment / Building / Rooms'),
+              ]),
+              const SizedBox(height: 14),
+              _field(_password, 'Create Password', Icons.lock,
+                obscure: !_showPassword,
+                suffix: IconButton(icon: Icon(_showPassword ? Icons.visibility : Icons.visibility_off, color: muted),
+                  onPressed: () => setState(() => _showPassword = !_showPassword)),
+                validator: (v) => (v == null || !RegExp(r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).{8,}
+).hasMatch(v)) ? 'Use 8+ chars with upper, lower, number & symbol' : null),
+              ),
+              const SizedBox(height: 12),
+              _field(_confirm, 'Re-enter Create Password', Icons.lock,
+                obscure: !_showConfirm,
+                suffix: IconButton(icon: Icon(_showConfirm ? Icons.visibility : Icons.visibility_off, color: muted),
+                  onPressed: () => setState(() => _showConfirm = !_showConfirm)),
+                validator: (v) => v != _password.text ? 'Passwords do not match' : null),
+              const SizedBox(height: 12),
+              Container(padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: const Color(0xFFFFF1E7), borderRadius: BorderRadius.circular(16)),
+                child: const Text('Strong password: 8+ characters, uppercase and lowercase letters, a number and a special character.',
+                  style: TextStyle(color: muted, fontSize: 12, height: 1.4))),
+              const SizedBox(height: 12),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Checkbox(value: _accepted, activeColor: orange,
+                  onChanged: (v) => setState(() => _accepted = v ?? false)),
+                Expanded(child: Padding(padding: const EdgeInsets.only(top: 11),
+                  child: Text.rich(TextSpan(children: [
+                    const TextSpan(text: 'I agree to the '),
+                    TextSpan(text: 'Terms & Conditions', style: const TextStyle(color: orange, fontWeight: FontWeight.w700)),
+                    const TextSpan(text: ' and '),
+                    TextSpan(text: 'Privacy Policy', style: const TextStyle(color: orange, fontWeight: FontWeight.w700)),
+                  ]), style: const TextStyle(color: ink, fontSize: 14)))),
+              ]),
+              const SizedBox(height: 8),
+              SizedBox(height: 58, child: ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: orange, foregroundColor: Colors.white,
+                  shape: const StadiumBorder(), elevation: 0, textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                onPressed: () {
+                  final valid = _formKey.currentState?.validate() ?? false;
+                  if (!valid) return;
+                  if (!_accepted) {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please accept Terms & Conditions and Privacy Policy.')));
+                    return;
+                  }
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Details validated. OTP verification will be the next screen.')));
+                },
+                child: const Text('Register Now'))),
+              const SizedBox(height: 15),
+              const Row(children: [
+                Expanded(child: Divider(color: Color(0xFFD8C9BE))),
+                Padding(padding: EdgeInsets.symmetric(horizontal: 12),
+                  child: Text('Or register with', style: TextStyle(color: muted, fontWeight: FontWeight.w500))),
+                Expanded(child: Divider(color: Color(0xFFD8C9BE))),
+              ]),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Google sign-up will be connected during authentication setup.'))),
+                icon: const Icon(Icons.g_mobiledata, color: Color(0xFF4285F4), size: 30),
+                label: const Text('Continue with Google'),
+                style: OutlinedButton.styleFrom(foregroundColor: ink, side: const BorderSide(color: Color(0xFFE5D8D0)),
+                  shape: const StadiumBorder(), padding: const EdgeInsets.symmetric(vertical: 14),
+                  textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+              ),
+              const SizedBox(height: 17),
+              Center(child: Text.rich(TextSpan(children: [
+                const TextSpan(text: 'Already have an account? '),
+                TextSpan(text: 'Login', style: const TextStyle(color: orange, fontWeight: FontWeight.w800)),
+              ]), style: const TextStyle(color: ink, fontSize: 15))),
+              const SizedBox(height: 18),
+              const _OrangeWaveFooter(),
+            ],
+          )),
+        )),
+      ),
     )),
   );
+}
+
+class _OwnerHeroIllustration extends StatelessWidget {
+  const _OwnerHeroIllustration();
+  @override
+  Widget build(BuildContext context) => SizedBox(height: 150, width: 260,
+    child: CustomPaint(painter: _OwnerHeroPainter()));
+}
+
+class _OwnerHeroPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size s) {
+    final halo = Paint()..shader = const RadialGradient(colors: [Color(0xFFFFE6C9), Color(0x00FFE6C9)]).createShader(Rect.fromCircle(center: Offset(s.width*.5,s.height*.5),radius:75));
+    canvas.drawCircle(Offset(s.width*.5,s.height*.5),75,halo);
+    final dark = Paint()..color = const Color(0xFF303035);
+    final skin = Paint()..color = const Color(0xFFFFC29B);
+    canvas.drawCircle(Offset(s.width*.49,s.height*.30),25,dark);
+    final body = Path()..moveTo(s.width*.31,s.height*.86)..quadraticBezierTo(s.width*.32,s.height*.52,s.width*.49,s.height*.48)..quadraticBezierTo(s.width*.69,s.height*.50,s.width*.72,s.height*.86)..close();
+    canvas.drawPath(body,dark);
+    canvas.drawCircle(Offset(s.width*.78,s.height*.68),24,Paint()..color=orange);
+    final plus = Paint()..color=Colors.white..strokeWidth=4..strokeCap=StrokeCap.round;
+    canvas.drawLine(Offset(s.width*.78-9,s.height*.68),Offset(s.width*.78+9,s.height*.68),plus);
+    canvas.drawLine(Offset(s.width*.78,s.height*.68-9),Offset(s.width*.78,s.height*.68+9),plus);
+    final sweep = Paint()..color=orange..style=PaintingStyle.stroke..strokeWidth=5..strokeCap=StrokeCap.round;
+    canvas.drawArc(Rect.fromLTWH(s.width*.08,s.height*.30,s.width*.82,s.height*.62),.25,2.5,false,sweep);
+    canvas.drawCircle(Offset(s.width*.19,s.height*.91),4,Paint()..color=orange);
+    canvas.drawCircle(Offset(s.width*.90,s.height*.23),4,Paint()..color=orange);
+    canvas.drawOval(Rect.fromLTWH(s.width*.36,s.height*.84,s.width*.34,8),Paint()..color=const Color(0xFFFFD5B0));
+  }
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _OrangeWaveFooter extends StatelessWidget {
+  const _OrangeWaveFooter();
+  @override
+  Widget build(BuildContext context) => SizedBox(height: 34,
+    child: CustomPaint(painter: _OrangeWavePainter()));
+}
+class _OrangeWavePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size s) {
+    final p = Path()..moveTo(0,s.height*.5)..quadraticBezierTo(s.width*.25,s.height*1.25,s.width*.52,s.height*.72)..quadraticBezierTo(s.width*.78,s.height*.18,s.width,s.height*.62)..lineTo(s.width,s.height)..lineTo(0,s.height)..close();
+    canvas.drawPath(p,Paint()..color=orange);
+    final q = Path()..moveTo(0,s.height*.25)..quadraticBezierTo(s.width*.28,s.height*.95,s.width*.55,s.height*.48)..quadraticBezierTo(s.width*.82,s.height*.05,s.width,s.height*.36);
+    canvas.drawPath(q,Paint()..color=const Color(0xFFFFC27D)..style=PaintingStyle.stroke..strokeWidth=5);
+  }
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
