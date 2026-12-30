@@ -149,7 +149,7 @@ class _JoiningRequestsPage extends StatelessWidget {
               child: const Text('Confirm & add details')),
           ]),
           if (r.status == 'Active tenant') Text('Room/Flat/Bed: ${r.tenancy['unit']} • Rent: ₹${r.tenancy['rent']} / month'),
-        ])));
+        ])))),
   ]);
 }
 
