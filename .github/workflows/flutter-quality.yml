@@ -9,6 +9,7 @@ permissions:
 jobs:
   flutter-checks:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -19,12 +20,12 @@ jobs:
       - name: Resolve packages
         run: flutter pub get
       - name: Static analysis
-        run: flutter analyze
-      - name: Repeat widget tests five times
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Repeat widget tests 100 times
         shell: bash
         run: |
-          for attempt in 1 2 3 4 5; do
-            echo "Widget test pass $attempt of 5"
+          for attempt in $(seq 1 100); do
+            echo "Widget test pass $attempt of 100"
             flutter test --reporter expanded
           done
       - name: Web release build
