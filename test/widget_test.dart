@@ -24,6 +24,8 @@ void main() {
 
   testWidgets('Tenant role opens tenant registration and demo OTP flow', (tester) async {
     await tester.pumpWidget(const NookApp());
+    await tester.ensureVisible(find.text('Tenant').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Tenant').first);
     await tester.pumpAndSettle();
     expect(find.text('Tenant Registration'), findsOneWidget);
