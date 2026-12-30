@@ -679,7 +679,7 @@ class _OwnerHeroIllustration extends StatelessWidget {
     width: double.infinity,
     height: 190,
     child: Image.asset(
-      'assets/Building .jpg',
+      'assets/building.jpg',
       fit: BoxFit.contain,
       alignment: Alignment.center,
       errorBuilder: (_, __, ___) => const Center(
