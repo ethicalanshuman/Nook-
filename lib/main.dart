@@ -439,10 +439,20 @@ class _OwnerRegistrationScreenState extends State<OwnerRegistrationScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: cream,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
-          child: Center(
+      body: Stack(
+        children: [
+          const Positioned.fill(child: ColoredBox(color: cream)),
+          Positioned(
+            top: 0, right: 0,
+            child: IgnorePointer(
+              child: SizedBox(width: 150, height: 190,
+                child: CustomPaint(painter: _RegistrationCornerPainter())),
+            ),
+          ),
+          SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(22, 8, 22, 24),
+              child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 520),
               child: Form(
@@ -458,20 +468,6 @@ class _OwnerRegistrationScreenState extends State<OwnerRegistrationScreen> {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    // A restrained premium accent above the brand mark.
-                    Center(
-                      child: Container(
-                        width: 74,
-                        height: 3,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(8),
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFFFFE0C4), orange, Color(0xFFFFE0C4)],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
                     const Center(
                       child: SizedBox(
                         width: 230,
@@ -628,36 +624,91 @@ class _OwnerRegistrationScreenState extends State<OwnerRegistrationScreen> {
                         child: const Text('Register Now'),
                       ),
                     ),
+                    const SizedBox(height: 20),
+                    Row(children: [
+                      const Expanded(child: Divider(color: Color(0xFFE8D8CC), thickness: 1)),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        child: Text('Or login with', style: TextStyle(
+                          color: muted, fontSize: 13, fontWeight: FontWeight.w500)),
+                      ),
+                      const Expanded(child: Divider(color: Color(0xFFE8D8CC), thickness: 1)),
+                    ]),
+                    const SizedBox(height: 13),
+                    SizedBox(
+                      height: 50,
+                      child: OutlinedButton(
+                        onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Login will be available soon.')),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: ink,
+                          side: const BorderSide(color: Color(0xFFE8DED8), width: 1.3),
+                          shape: const StadiumBorder(),
+                          backgroundColor: const Color(0xFFFFFCFA),
+                          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                        ),
+                        child: const Text('Login'),
+                      ),
+                    ),
                     const SizedBox(height: 15),
-                    const SizedBox(height: 22),
-                    const SizedBox(height: 17),
                     Center(
                       child: Text.rich(
                         TextSpan(children: [
                           const TextSpan(text: 'Already have an account? '),
                           TextSpan(text: 'Login', style: const TextStyle(color: orange, fontWeight: FontWeight.w800)),
                         ]),
-                        style: const TextStyle(color: ink, fontSize: 15),
+                        style: const TextStyle(color: ink, fontSize: 14),
                       ),
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 20),
                     const _OrangeWaveFooter(),
                   ],
                 ),
               ),
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
+}
+
+class _RegistrationCornerPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Path()
+      ..moveTo(size.width * .38, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width, size.height * .78)
+      ..cubicTo(size.width * .78, size.height * .62,
+          size.width * .65, size.height * .28, size.width * .38, 0)
+      ..close();
+    canvas.drawPath(p, Paint()..color = const Color(0xFFFFE2CC));
+    final q = Path()
+      ..moveTo(size.width * .67, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width, size.height * .43)
+      ..cubicTo(size.width * .84, size.height * .34,
+          size.width * .76, size.height * .15, size.width * .67, 0)
+      ..close();
+    canvas.drawPath(q, Paint()..color = const Color(0xFFFF8A3D));
+    final bird = Paint()..color = const Color(0xFFB78A6A)..style = PaintingStyle.stroke..strokeWidth = 1.5..strokeCap = StrokeCap.round;
+    for (final o in [Offset(28, 62), Offset(49, 82), Offset(12, 101)]) {
+      final path = Path()..moveTo(o.dx, o.dy + 3)..quadraticBezierTo(o.dx + 5, o.dy - 3, o.dx + 10, o.dy + 3);
+      canvas.drawPath(path, bird);
+    }
+  }
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _OwnerHeroIllustration extends StatelessWidget {
   const _OwnerHeroIllustration();
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: 250,
+    height: 228,
     width: 520,
     child: CustomPaint(painter: _OwnerHeroPainter()),
   );
