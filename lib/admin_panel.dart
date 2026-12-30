@@ -35,7 +35,7 @@ class _NookAdminScreenState extends State<NookAdminScreen> {
         const Padding(padding:EdgeInsets.fromLTRB(22,24,22,8),child:Align(alignment:Alignment.centerLeft,child:Text('NOOK',style:TextStyle(color:_o,fontSize:30,fontWeight:FontWeight.w900)))),
         const Padding(padding:EdgeInsets.only(left:22,bottom:18),child:Align(alignment:Alignment.centerLeft,child:Text('Every space. One place.',style:TextStyle(color:_muted,fontSize:11)))),
         const Divider(color:_line),
-        Expanded(child:ListView(padding:const EdgeInsets.all(12),children:List.generate(labels.length,(i)=>ListTile(selected:tab==i,selectedTileColor:const Color(0xFFFFEBDD),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12)),leading:Icon(icons[i],color:tab==i?_o:_muted),title:Text(labels[i],style:TextStyle(color:tab==i?_o:_ink,fontWeight:FontWeight.w700)),onTap:()=>setState(()=>tab=i)))),
+        Expanded(child:ListView(padding:const EdgeInsets.all(12),children:List.generate(labels.length,(i)=>ListTile(selected:tab==i,selectedTileColor:const Color(0xFFFFEBDD),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12)),leading:Icon(icons[i],color:tab==i?_o:_muted),title:Text(labels[i],style:TextStyle(color:tab==i?_o:_ink,fontWeight:FontWeight.w700)),onTap:()=>setState(()=>tab=i))))),
         const Padding(padding:EdgeInsets.all(16),child:Text('ADMIN CONSOLE • Preview data',style:TextStyle(color:_muted,fontSize:10))),
       ])),
       Expanded(child:Column(children:[
