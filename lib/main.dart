@@ -675,11 +675,16 @@ class _OwnerHeroIllustration extends StatelessWidget {
   const _OwnerHeroIllustration();
 
   @override
-  Widget build(BuildContext context) => const SizedBox(
+  Widget build(BuildContext context) => SizedBox(
     width: double.infinity,
     height: 190,
-    child: Center(
-      child: Icon(Icons.apartment_rounded, color: orange, size: 112),
+    child: Image.asset(
+      'assets/Building .jpg',
+      fit: BoxFit.contain,
+      alignment: Alignment.center,
+      errorBuilder: (_, __, ___) => const Center(
+        child: Icon(Icons.apartment_rounded, color: orange, size: 112),
+      ),
     ),
   );
 }
