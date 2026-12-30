@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
+import 'nook_wordmark.dart';
 const _o=Color(0xFFFF6B00), _bg=Color(0xFFFFF8F1), _ink=Color(0xFF171514), _muted=Color(0xFF706A67), _line=Color(0xFFF0DCCB);
 
 class ResidentialOwnerDashboard extends StatefulWidget {
@@ -12,7 +13,7 @@ class _ResidentialOwnerDashboardState extends State<ResidentialOwnerDashboard>{
  void open(String title)=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_FeaturePage(title:title,properties:properties,tenants:tenants,requests:requests,complaints:complaints,payments:payments,advances:advances,announcements:announcements,changed:()=>setState((){}))));
  @override Widget build(BuildContext context)=>Scaffold(backgroundColor:_bg,body:SafeArea(child:tab==0?home():profile()),bottomNavigationBar:NavigationBar(backgroundColor:Colors.white,indicatorColor:const Color(0xFFFFE5D2),selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const [NavigationDestination(icon:Icon(Icons.grid_view_rounded),label:'Home'),NavigationDestination(icon:Icon(Icons.person_outline),label:'Profile')]));
  Widget home()=>ListView(padding:const EdgeInsets.fromLTRB(16,12,16,24),children:[
- Row(children:[Expanded(child:Row(children:[Image.asset('assets/nook_logo.png',height:48,width:48,fit:BoxFit.contain),const SizedBox(width:8),const Expanded(child:Text('Every space. One place.',style:TextStyle(color:_muted,fontSize:11,fontWeight:FontWeight.w600)))])),IconButton(onPressed:()=>open('Notifications'),icon:const Icon(Icons.notifications_none)),IconButton(onPressed:()=>setState(()=>tab=1),icon:const CircleAvatar(backgroundColor:Color(0xFFFFE5D2),child:Icon(Icons.person,color:_o)))]),
+ Row(children:[Expanded(child:Row(children:[const SizedBox(width:84,height:23,child:CustomPaint(painter:NookWordmarkPainter())),const SizedBox(width:8),const Expanded(child:Text('Every space. One place.',style:TextStyle(color:_muted,fontSize:11,fontWeight:FontWeight.w600)))])),IconButton(onPressed:()=>open('Notifications'),icon:const Icon(Icons.notifications_none)),IconButton(onPressed:()=>setState(()=>tab=1),icon:const CircleAvatar(backgroundColor:Color(0xFFFFE5D2),child:Icon(Icons.person,color:_o)))]),
  const SizedBox(height:15),const Text('Owner Dashboard',style:TextStyle(fontSize:25,fontWeight:FontWeight.w800,color:_ink)),const SizedBox(height:14),
  GridView.count(crossAxisCount:2,shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisSpacing:10,mainAxisSpacing:10,childAspectRatio:1,children:[
  square('Recent Payments',Icons.payments_outlined,()=>open('Recent Payments')),square('Monthly Rent',Icons.currency_rupee,()=>open('Monthly Rent')),square('Pending Rent',Icons.pending_actions,()=>open('Pending Rent')),square('Make Bill',Icons.receipt_long,()=>open('Make Bill'))]),
