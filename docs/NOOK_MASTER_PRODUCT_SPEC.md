@@ -718,3 +718,58 @@ The following are not new standalone features because NOOK already has an owning
 - MyGate, resident platform capabilities: https://play.google.com/store/apps/details?id=com.mygate.user
 
 Research caveat: competitor feature pages are product descriptions, not independent proof of service quality. Legal, tax, payment, screening, identity-verification and privacy workflows require India-specific professional review and provider due diligence before launch.
+
+
+## 17. Scope freeze and execution gate — approved operating decision
+
+**Feature-scope status: FROZEN for the current product cycle.**
+
+The approved product scope in Sections 1–16 is the current NOOK target scope. Do not add further feature ideas, competitor suggestions or new modules during the implementation cycle unless one of these conditions is met:
+- a critical legal, privacy, security, safety or reliability gap is discovered;
+- pilot evidence demonstrates a material user problem not covered by the existing scope;
+- an existing requirement is ambiguous or technically impossible and needs an explicit product decision.
+
+Any proposed exception must first be checked against the complete feature inventory and workflow boundaries to prevent duplication. Record the reason, impact, affected module, priority and approval before changing this document. Nice-to-have ideas go into a separate post-freeze backlog and do not interrupt current delivery.
+
+### Approved execution sequence
+
+1. **Repository and implementation audit**
+   - Record the default branch and exact baseline commit.
+   - Inspect app structure, assets, navigation, screens, state management, data sources, persistence, authentication, backend, configuration, tests, CI and deployment.
+   - Classify each in-scope feature as Existing & Verified, Partially Implemented, Demo/Local Only, Not Started or Blocked by Integration.
+   - Identify broken flows, duplicated logic, technical debt, secrets/configuration risks and build blockers.
+   - Do not change approved visual identity or remove working user flows during audit.
+
+2. **Final UI/UX audit and design lock**
+   - Review every existing Owner and Tenant screen against the approved NOOK brand and mobile-first requirements.
+   - Check navigation consistency, information hierarchy, spacing, typography, color/contrast, responsive behavior on Android and iPad, touch targets, forms, loading/empty/error/success states and accessibility.
+   - Verify that the approved custom NOOK logo and role assets are used consistently.
+   - Review complete end-to-end journeys: onboarding, owner dashboard, property, tenant, bill, payment review, receipts, complaints/maintenance, profile and notifications.
+   - Create a screen-by-screen issue list with severity and screenshots/evidence where available.
+   - Fix and re-test UI/UX issues before backend-dependent screen expansion. Lock the approved baseline after sign-off; subsequent UI changes must follow the design system.
+
+3. **Backend and data architecture**
+   - Select the backend only after the repository and current integration audit; document the decision and trade-offs.
+   - Define environments, database schema, migrations, API contracts, authentication, role/property-level authorization, file storage, notifications, audit logs, backups and monitoring.
+   - Establish server-side ownership and tenancy boundaries before connecting real customer data.
+   - Define authoritative records and exact money handling for bills, payments, deposits, expenses and provider settlements.
+   - Keep secrets out of source control and use environment-specific configuration.
+
+4. **Secure foundation implementation**
+   - Implement authentication/session lifecycle, role and permission model, owner/property scoping, persistent core records, audit events, private document storage and error handling.
+   - Add unit, integration and negative authorization tests before migrating financial workflows.
+   - Use a separate development branch and small reviewable commits; preserve a recoverable baseline.
+
+5. **Connect and complete NOOK Manage V1**
+   - Replace demo/local-only state with authorized persistent backend records.
+   - Complete property, room/unit, tenant onboarding, bills, meter readings, payment verification, receipts, deposits, tenant exit and core maintenance.
+   - Add reliable loading, offline/error, retry and empty states.
+   - Do not enable live payment/OTP/WhatsApp integrations until providers, credentials, legal requirements and end-to-end tests are complete.
+
+6. **Quality gates and release**
+   - Verify Android and iPad builds, navigation and key workflows.
+   - Test role boundaries, cross-owner isolation, data migration, financial calculations, duplicate requests, retries and failure recovery.
+   - Verify backup/restore, privacy disclosures, support and incident processes before public beta.
+   - Mark each feature released only after its acceptance criteria in Section 12 are met.
+
+**Working rule:** no more feature expansion during this cycle. Audit first, final UI/UX second, backend foundation third, then implementation in dependency-aware phases. The feature freeze does not mean product scope is permanently closed; it protects delivery focus until a usable, secure NOOK V1 exists.
