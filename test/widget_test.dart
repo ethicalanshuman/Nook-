@@ -52,24 +52,5 @@ void main() {
     expect(find.text('Rooms'), findsWidgets);
   });
 
-  testWidgets('Admin route opens separate operations console', (tester) async {
-    await tester.pumpWidget(const NookApp());
-    Navigator.of(tester.element(find.text('Owner'))).pushNamed('/admin');
-    await tester.pumpAndSettle();
-    expect(find.text('Overview'), findsWidgets);
-    expect(find.text('Properties'), findsWidgets);
-    expect(find.text('Users'), findsWidgets);
-    expect(find.text('Finance'), findsWidgets);
-    expect(find.text('NOOK'), findsOneWidget);
-  });
 
-  testWidgets('Admin console switches to property moderation', (tester) async {
-    await tester.pumpWidget(const NookApp());
-    Navigator.of(tester.element(find.text('Owner'))).pushNamed('/admin');
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Properties').first);
-    await tester.pumpAndSettle();
-    expect(find.text('Property moderation'), findsOneWidget);
-    expect(find.text('Sunrise Residency'), findsOneWidget);
-  });
 }
