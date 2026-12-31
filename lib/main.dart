@@ -5,9 +5,9 @@ import 'nook_wordmark.dart';
 
 void main() => runApp(const NookApp());
 
-const orange = Color(0xFFFF6B00);
-const cream = Color(0xFFFFF8F1);
-const ink = Color(0xFF171514);
+const orange = Color(0xFFF07832);
+const cream = Color(0xFFFFF8EF);
+const ink = Color(0xFF292521);
 const muted = Color(0xFF5D5960);
 const paleOrange = Color(0xFFFFD6B0);
 const cardFill = Color(0xFFFFF2E7);
