@@ -97,6 +97,10 @@ class _FeaturePage extends StatefulWidget{
  @override State<_FeaturePage> createState()=>_FeaturePageState();
 }
 class _FeaturePageState extends State<_FeaturePage>{
+ int _billTab = 0;
+ final TextEditingController _tenantSearch = TextEditingController();
+ @override
+ void dispose() { _tenantSearch.dispose(); super.dispose(); }
  Future<String?> ask(String title,String hint,{bool number=false})async{final c=TextEditingController();final v=await showDialog<String>(context:context,builder:(x)=>AlertDialog(title:Text(title),content:TextField(controller:c,keyboardType:number?TextInputType.number:TextInputType.text,decoration:InputDecoration(hintText:hint)),actions:[TextButton(onPressed:()=>Navigator.pop(x),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(x,c.text.trim()),child:const Text('Save'))]));c.dispose();return v;}
  @override Widget build(BuildContext context){return Scaffold(backgroundColor:_bg,appBar:AppBar(backgroundColor:_bg,title:Text(widget.title)),floatingActionButton:fab(),body:content());}
  Widget? fab(){switch(widget.title){case 'Add Property':return FloatingActionButton.extended(onPressed:addProperty,backgroundColor:_o,foregroundColor:Colors.white,label:const Text('Add property'),icon:const Icon(Icons.add));case 'Announcement':return FloatingActionButton.extended(onPressed:announcement,backgroundColor:_o,foregroundColor:Colors.white,label:const Text('Create announcement'),icon:const Icon(Icons.send));case 'Advance Payment':return FloatingActionButton.extended(onPressed:advance,backgroundColor:_o,foregroundColor:Colors.white,label:const Text('Add advance'),icon:const Icon(Icons.add));default:return null;}}
@@ -104,16 +108,70 @@ class _FeaturePageState extends State<_FeaturePage>{
  Widget content(){if(widget.title=='Make Bill')return makeBill();if(widget.title=='Monthly Rent')return income();final rows=records();return ListView(padding:const EdgeInsets.all(16),children:[if(widget.title=='New Tenant')const Text('Joining-code requests for owner review.',style:TextStyle(color:_muted)),if(widget.title=='Announcement')const Text('Send an update to all tenants. WhatsApp API setup is required for delivery.',style:TextStyle(color:_muted)),if(rows.isEmpty)empty('No '+widget.title.toLowerCase()+' yet'),...rows.map(record)]);}
  Widget record(Map<String,String> e)=>Container(margin:const EdgeInsets.only(bottom:10),padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(14),border:Border.all(color:_line)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(e['name']??e['title']??'Record',style:const TextStyle(fontWeight:FontWeight.w800,fontSize:16)),if(e['unit']!=null)Text('Flat '+e['unit']!+' • UID: '+(e['uid']??'Pending backend UID'),style:const TextStyle(color:_muted,fontSize:12)),if(e['detail']!=null)Text(e['detail']!,style:const TextStyle(color:_muted)),if(e['attachment']!=null&&e['attachment']!='No attachment')Text('📎 '+e['attachment']!,style:const TextStyle(color:_o,fontSize:12)),if(e['amount']!=null)Text('₹'+e['amount']!,style:const TextStyle(color:_o,fontWeight:FontWeight.w800)),if(e['status']!=null)Text(e['status']!,style:const TextStyle(color:_o)),if(widget.title=='New Tenant'&&e['status']=='Pending approval')Wrap(children:[TextButton(onPressed:(){e['status']='Rejected';setState((){});},child:const Text('Reject')),FilledButton(onPressed:()async{final unit=await ask('Assign flat number','e.g. 101');if(unit==null||unit.isEmpty)return;final rent=await ask('Monthly rent','Amount in ₹',number:true);if(rent==null||rent.isEmpty)return;widget.tenants.add({'name':e['name']??'Tenant','unit':unit,'rent':rent,'due':rent,'uid':'Pending backend UID','phone':e['phone']??'','meter':'0','rate':'8','advance':'0'});e['unit']=unit;e['status']='Approved – demo';setState((){});widget.changed();},child:const Text('Approve & assign flat'))]),if(widget.title=='Recent Payments'&&e['status']=='Submitted')Wrap(children:[TextButton(onPressed:(){e['status']='Declined';setState((){});},child:const Text('Decline')),FilledButton(onPressed:(){e['status']='Approved';setState((){});},child:const Text('Approve'))])]));
  Widget makeBill()=>ListView(padding:const EdgeInsets.all(16),children:[
- const Text('Auto-created list • tenants due today (demo)',style:TextStyle(color:_muted)),
- ...widget.tenants.map((t)=>Card(color:Colors.white,child:ListTile(
-  leading:const CircleAvatar(child:Icon(Icons.person)),
-  title:Text(t['name']??''),
-  subtitle:Text('Flat ${t['unit']??'-'} • ${t['uid']??''}'),
-  trailing:TextButton(onPressed:()=>createBill(t),child:const Text('Create bill')),
- ))),
- const SizedBox(height:10),
- OutlinedButton.icon(onPressed:pickTenant,icon:const Icon(Icons.search),label:const Text('Manual: search/select tenant')),
+  const Text('Create and review monthly tenant bills.',
+    style:TextStyle(color:_muted)),
+  const SizedBox(height:14),
+  Container(padding:const EdgeInsets.all(4),
+    decoration:BoxDecoration(color:const Color(0xFFF1E7DE),
+      borderRadius:BorderRadius.circular(14)),
+    child:Row(children:[
+      Expanded(child:_billTabButton('Auto-Created / Pending',0)),
+      Expanded(child:_billTabButton('Manual',1)),
+    ])),
+  const SizedBox(height:16),
+  if(_billTab==0)...[
+    const Text('PENDING BILL LIST',
+      style:TextStyle(color:_muted,fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.2)),
+    const SizedBox(height:5),
+    const Text('Scheduled automatic generation will activate after backend setup. For now, create each pending bill manually from this list.',
+      style:TextStyle(color:_muted,fontSize:12)),
+    const SizedBox(height:12),
+    if(widget.tenants.isEmpty)empty('No active tenants available for billing.'),
+    ...widget.tenants.map(_billTenantTile),
+  ] else ...[
+    const Text('MANUAL BILL CREATION',
+      style:TextStyle(color:_muted,fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.2)),
+    const SizedBox(height:10),
+    TextField(controller:_tenantSearch,
+      onChanged:(_)=>setState((){}),
+      decoration:InputDecoration(
+        hintText:'Search tenant, flat or room',
+        prefixIcon:const Icon(Icons.search,color:_o),
+        filled:true,fillColor:Colors.white,
+        border:OutlineInputBorder(borderRadius:BorderRadius.circular(14),
+          borderSide:const BorderSide(color:_line)))),
+    const SizedBox(height:12),
+    ...widget.tenants.where((t){
+      final q=_tenantSearch.text.trim().toLowerCase();
+      return q.isEmpty || ('${t['name']??''} ${t['unit']??''}').toLowerCase().contains(q);
+    }).map(_billTenantTile),
+    if(widget.tenants.isEmpty)empty('Add a tenant before creating a manual bill.'),
+  ],
  ]);
+ Widget _billTabButton(String label,int value)=>InkWell(
+  onTap:()=>setState(()=>_billTab=value),
+  borderRadius:BorderRadius.circular(11),
+  child:Container(padding:const EdgeInsets.symmetric(vertical:12,horizontal:5),
+   decoration:BoxDecoration(
+    color:_billTab==value?Colors.white:Colors.transparent,
+    borderRadius:BorderRadius.circular(11),
+    boxShadow:_billTab==value?[const BoxShadow(color:Color(0x12000000),blurRadius:6)]:[]),
+   child:Text(label,textAlign:TextAlign.center,
+    style:TextStyle(fontSize:11,fontWeight:FontWeight.w800,
+      color:_billTab==value?_o:_muted))));
+ Widget _billTenantTile(Map<String,String> t)=>Card(
+  color:Colors.white,elevation:0,
+  shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14),
+    side:const BorderSide(color:_line)),
+  child:ListTile(
+   leading:const CircleAvatar(backgroundColor:Color(0xFFFFF0E5),
+    child:Icon(Icons.person_outline,color:_o)),
+   title:Text(t['name']??'Tenant',
+    style:const TextStyle(fontWeight:FontWeight.w800,color:_ink)),
+   subtitle:Text('Unit ${t['unit']??'-'} • Monthly rent ₹${t['rent']??'0'}'),
+   trailing:TextButton(onPressed:()=>createBill(t),
+    child:const Text('Create bill')),
+  ));
  Future<void> pickTenant()async{if(widget.tenants.isEmpty)return;final t=await showDialog<Map<String,String>>(context:context,builder:(x)=>SimpleDialog(title:const Text('Select tenant'),children:widget.tenants.map((e)=>SimpleDialogOption(onPressed:()=>Navigator.pop(x,e),child:Text((e['name']??'')+' • '+(e['unit']??'')))).toList()));if(t!=null)createBill(t);}
  Future<void> createBill(Map<String,String> t)async{final cur=await ask('Current meter reading','Enter current reading',number:true);if(cur==null)return;final units=((int.tryParse(cur)??0)-(int.tryParse(t['meter']??'0')??0)).clamp(0,999999);final rate=int.tryParse(t['rate']??'8')??8;final rent=int.tryParse(t['rent']??'0')??0;final elec=units*rate;final total=rent+elec;final adv=int.tryParse(t['advance']??'0')??0;final used=adv.clamp(0,total);final payable=total-used;t['meter']=cur;t['advance']=(adv-used).toString();widget.payments.insert(0,{'name':t['name']??'','unit':t['unit']??'','uid':t['uid']??'','amount':payable.toString(),'status':payable==0?'Paid – advance adjusted':'Created – demo','detail':'Rent ₹'+rent.toString()+' + electricity '+units.toString()+' × ₹'+rate.toString()+'. Advance used ₹'+used.toString()+', remaining ₹'+(adv-used).toString()});setState((){});widget.changed();if(mounted)showDialog(context:context,builder:(x)=>AlertDialog(title:const Text('Bill created – demo'),content:Text('Total ₹'+total.toString()+'\nAdvance used ₹'+used.toString()+'\nPayable ₹'+payable.toString()+(payable==0?'\nPaid. No reminder required.':'\nWhatsApp sending is not connected.')),actions:[TextButton(onPressed:()=>Navigator.pop(x),child:const Text('Done'))]));}
  Widget income()=>_IncomeHistory(payments:widget.payments);
