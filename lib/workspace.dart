@@ -215,11 +215,16 @@ class _TenantDashboardScreenState extends State<TenantDashboardScreen> {
         const SizedBox(height: 24),
         const Row(children: [Expanded(child: Text('Explore categories', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: _ink))), Text('DISCOVER', style: TextStyle(color: _muted, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.4))]),
         const SizedBox(height: 12),
-        _browseCard('Rooms & Flats', 'Independent rental spaces', Icons.apartment),
-        _browseCard('Hostels & PGs', 'Choose a room or a bed', Icons.bed),
-        _browseCard('Shops & Offices', 'Spaces for your business', Icons.storefront),
+        if (_query.isEmpty || 'rooms flats independent rental spaces'.contains(_query.toLowerCase()))
+          _browseCard('Rooms & Flats', 'Independent rental spaces', Icons.apartment, () => setState(() => _query = 'Rooms & Flats')),
+        if (_query.isEmpty || 'hostels pgs hostel choose room bed'.contains(_query.toLowerCase()))
+          _browseCard('Hostels & PGs', 'Choose a room or a bed', Icons.bed, () => setState(() => _query = 'Hostels & PGs')),
+        if (_query.isEmpty || 'shops offices business spaces'.contains(_query.toLowerCase()))
+          _browseCard('Shops & Offices', 'Spaces for your business', Icons.storefront, () => setState(() => _query = 'Shops & Offices')),
+        if (_query.isNotEmpty && !'rooms flats independent rental spaces hostels pgs hostel choose room bed shops offices business spaces'.contains(_query.toLowerCase()))
+          Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: _line)), child: const Text('No matching category found. Try Rooms, Hostels, PGs, Shops or Offices.', style: TextStyle(color: _muted))),
         const SizedBox(height: 10),
-        const Text('Listings will appear here when owners publish properties.', style: TextStyle(color: _muted, fontSize: 12)),
+        const Text('Live property listings will appear here when owners publish and verify their properties.', style: TextStyle(color: _muted, fontSize: 12)),
       ]),
       const _SimpleSection(title: 'My bookings', subtitle: 'Your booking requests and stay details will appear here.', icon: Icons.calendar_month),
       const _SimpleSection(title: 'Payments', subtitle: 'View rent dues, payment history and receipts.', icon: Icons.receipt_long),
@@ -232,19 +237,26 @@ class _TenantDashboardScreenState extends State<TenantDashboardScreen> {
       NavigationDestination(icon: Icon(Icons.person_outline), label: 'Profile'),
     ]));
   }
-  Widget _browseCard(String title, String sub, IconData icon) => Container(
-    margin: const EdgeInsets.only(bottom: 11), padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: _line), boxShadow: const [BoxShadow(color: Color(0x0D292521), blurRadius: 12, offset: Offset(0, 4))]),
-    child: Row(children: [
-      Container(width: 48, height: 48, decoration: BoxDecoration(color: const Color(0xFFFFF0E5), borderRadius: BorderRadius.circular(15)), child: Icon(icon, color: _orange, size: 23)),
-      const SizedBox(width: 13),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: const TextStyle(fontWeight: FontWeight.w800, color: _ink, fontSize: 14)),
-        const SizedBox(height: 3), Text(sub, style: const TextStyle(color: _muted, fontSize: 11)),
-      ])),
-      const Icon(Icons.arrow_outward_rounded, size: 18, color: _muted),
-    ]));
+  Widget _browseCard(String title, String sub, IconData icon, VoidCallback onTap) => Material(
+    color: Colors.white, borderRadius: BorderRadius.circular(18),
+    child: InkWell(
+      onTap: onTap, borderRadius: BorderRadius.circular(18),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 11), padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: _line), boxShadow: const [BoxShadow(color: Color(0x0D292521), blurRadius: 12, offset: Offset(0, 4))]),
+        child: Row(children: [
+          Container(width: 48, height: 48, decoration: BoxDecoration(color: const Color(0xFFFFF0E5), borderRadius: BorderRadius.circular(15)), child: Icon(icon, color: _orange, size: 23)),
+          const SizedBox(width: 13),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w800, color: _ink, fontSize: 14)),
+            const SizedBox(height: 3), Text(sub, style: const TextStyle(color: _muted, fontSize: 11)),
+          ])),
+          const Icon(Icons.arrow_outward_rounded, size: 18, color: _muted),
+        ]),
+      ),
+    ),
+  );
 }
 
 
