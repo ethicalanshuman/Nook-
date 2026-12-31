@@ -11,22 +11,79 @@ class _ResidentialOwnerDashboardState extends State<ResidentialOwnerDashboard>{
  int tab=0;
  final properties=<Map<String,String>>[], tenants=<Map<String,String>>[], requests=<Map<String,String>>[], complaints=<Map<String,String>>[], payments=<Map<String,String>>[], advances=<Map<String,String>>[], announcements=<Map<String,String>>[];
  void open(String title)=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_FeaturePage(title:title,properties:properties,tenants:tenants,requests:requests,complaints:complaints,payments:payments,advances:advances,announcements:announcements,changed:()=>setState((){}))));
- @override Widget build(BuildContext context)=>Scaffold(backgroundColor:_bg,body:SafeArea(child:tab==0?home():profile()),bottomNavigationBar:NavigationBar(backgroundColor:Colors.white,indicatorColor:const Color(0xFFFFE5D2),selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const [NavigationDestination(icon:Icon(Icons.grid_view_rounded),label:'Home'),NavigationDestination(icon:Icon(Icons.person_outline),label:'Profile')]));
- Widget home()=>ListView(padding:const EdgeInsets.fromLTRB(16,12,16,24),children:[
- Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[const SizedBox(width:170,height:45,child:CustomPaint(painter:NookWordmarkPainter())),const SizedBox(height:3),const Text('Every space. One place.',style:TextStyle(color:_muted,fontSize:11,fontWeight:FontWeight.w600))])),IconButton(onPressed:()=>open('Notifications'),icon:const Icon(Icons.notifications_none)),IconButton(onPressed:()=>setState(()=>tab=1),icon:const CircleAvatar(backgroundColor:Color(0xFFFFE5D2),child:Icon(Icons.person,color:_o)))]),
- const SizedBox(height:15),const Text('Owner Dashboard',style:TextStyle(fontSize:25,fontWeight:FontWeight.w800,color:_ink)),const SizedBox(height:14),
- GridView.count(crossAxisCount:2,shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisSpacing:10,mainAxisSpacing:10,childAspectRatio:1,children:[
- square('Recent Payments',Icons.payments_outlined,()=>open('Recent Payments')),square('Monthly Rent',Icons.currency_rupee,()=>open('Monthly Rent')),square('Pending Rent',Icons.pending_actions,()=>open('Pending Rent')),square('Make Bill',Icons.receipt_long,()=>open('Make Bill'))]),
+ @override Widget build(BuildContext context)=>Scaffold(backgroundColor:_bg,body:SafeArea(child:tab==0?home():profile()),bottomNavigationBar:NavigationBar(backgroundColor:const Color(0xFF292521),indicatorColor:const Color(0xFF5A4031),labelTextStyle:WidgetStateProperty.resolveWith((states)=>TextStyle(color:states.contains(WidgetState.selected)?const Color(0xFFFFB17B):const Color(0xFFBDB0A4),fontWeight:FontWeight.w700,fontSize:11)),selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const [NavigationDestination(icon:Icon(Icons.grid_view_rounded),label:'Home'),NavigationDestination(icon:Icon(Icons.person_outline),label:'Profile')]));
+ Widget home()=>ListView(padding:const EdgeInsets.fromLTRB(18,12,18,28),children:[
+ Row(children:[
+  Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
+   const SizedBox(width:158,height:42,child:CustomPaint(painter:NookWordmarkPainter())),
+   const Text('PROPERTY MANAGEMENT',style:TextStyle(color:_muted,fontSize:9,fontWeight:FontWeight.w800,letterSpacing:1.8))
+  ])),
+  IconButton(onPressed:()=>open('Notifications'),icon:const Icon(Icons.notifications_none_rounded,color:_ink)),
+  IconButton(onPressed:()=>setState(()=>tab=1),icon:const CircleAvatar(radius:21,backgroundColor:Color(0xFF292521),child:Icon(Icons.person_outline,color:Color(0xFFFFF8EF),size:21)))
+ ]),
+ const SizedBox(height:18),
+ Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(
+  color:_ink,borderRadius:BorderRadius.circular(24),
+  gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF39332E),Color(0xFF171514)]),
+  boxShadow:[BoxShadow(color:Color(0x33292521),blurRadius:20,offset:Offset(0,9))]),
+  child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+   Row(children:[const Expanded(child:Text('OWNER OVERVIEW',style:TextStyle(color:Color(0xFFD8C7B8),fontSize:10,fontWeight:FontWeight.w800,letterSpacing:1.8))),Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:6),decoration:BoxDecoration(color:Color(0x26F07832),borderRadius:BorderRadius.circular(20)),child:const Text('MY PORTFOLIO',style:TextStyle(color:Color(0xFFFFB17B),fontSize:9,fontWeight:FontWeight.w800,letterSpacing:1)))]),
+   const SizedBox(height:13),
+   const Text('Your spaces,\\nin control.',style:TextStyle(color:Color(0xFFFFF8EF),fontSize:27,height:1.08,fontWeight:FontWeight.w800,letterSpacing:-.7)),
+   const SizedBox(height:19),
+   Row(children:[
+    Expanded(child:_portfolioMetric('PROPERTIES',properties.length.toString())),
+    Container(width:1,height:38,color:Color(0x33FFF8EF),margin:const EdgeInsets.symmetric(horizontal:12)),
+    Expanded(child:_portfolioMetric('TENANTS',tenants.length.toString())),
+    Container(width:1,height:38,color:Color(0x33FFF8EF),margin:const EdgeInsets.symmetric(horizontal:12)),
+    Expanded(child:_portfolioMetric('REQUESTS',requests.where((e)=>e['status']=='Pending approval').length.toString()))
+   ])
+  ])
+ ),
+ const SizedBox(height:24),
+ Row(children:[const Expanded(child:Text('Financial workspace',style:TextStyle(fontSize:19,fontWeight:FontWeight.w800,color:_ink,letterSpacing:-.4))),Text('OVERVIEW',style:TextStyle(color:_muted,fontSize:9,fontWeight:FontWeight.w800,letterSpacing:1.4))]),
  const SizedBox(height:12),
- GridView.count(crossAxisCount:2,shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisSpacing:9,mainAxisSpacing:9,childAspectRatio:3.15,children:[
+ GridView.count(crossAxisCount:2,shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisSpacing:12,mainAxisSpacing:12,childAspectRatio:1.08,children:[
+ square('Recent Payments',Icons.payments_outlined,()=>open('Recent Payments')),
+ square('Monthly Rent',Icons.currency_rupee_rounded,()=>open('Monthly Rent')),
+ square('Pending Rent',Icons.pending_actions_rounded,()=>open('Pending Rent')),
+ square('Make Bill',Icons.receipt_long_rounded,()=>open('Make Bill'))
+ ]),
+ const SizedBox(height:22),
+ Row(children:[const Expanded(child:Text('Property operations',style:TextStyle(fontSize:19,fontWeight:FontWeight.w800,color:_ink,letterSpacing:-.4))),Text('QUICK ACCESS',style:TextStyle(color:_muted,fontSize:9,fontWeight:FontWeight.w800,letterSpacing:1.2))]),
+ const SizedBox(height:12),
+ GridView.count(crossAxisCount:2,shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisSpacing:10,mainAxisSpacing:10,childAspectRatio:3.0,children:[
  compact('New Tenant',Icons.person_add_alt_1,requests.where((e)=>e['status']=='Pending approval').length,()=>open('New Tenant')),
  compact('Complaints',Icons.support_agent,complaints.length,()=>open('Complaints')),
  compact('Tenant List',Icons.groups_2,tenants.length,()=>open('Tenant List')),
  compact('Advance Payment',Icons.account_balance_wallet,null,()=>open('Advance Payment')),
  compact('Announcement',Icons.campaign,null,()=>open('Announcement')),
- compact('Add Property',Icons.add_home_work,null,()=>open('Add Property'))])]);
- Widget square(String s,IconData i,VoidCallback f)=>Material(color:Colors.white,borderRadius:BorderRadius.circular(18),child:InkWell(onTap:f,borderRadius:BorderRadius.circular(18),child:Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Colors.white,Color(0xFFFFF1E5)]),border:Border.all(color:const Color(0xFFF2D9C5)),boxShadow:[BoxShadow(color:const Color(0x1AFF6B00),blurRadius:14,offset:const Offset(0,5))]),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Icon(i,color:_o,size:29),Text(s,style:const TextStyle(fontSize:16,fontWeight:FontWeight.w800,color:_ink)),const Align(alignment:Alignment.centerRight,child:Icon(Icons.arrow_forward,color:_muted))]))));
- Widget compact(String s,IconData i,int? n,VoidCallback f)=>Material(color:Colors.white,borderRadius:BorderRadius.circular(13),child:InkWell(onTap:f,borderRadius:BorderRadius.circular(13),child:Container(padding:const EdgeInsets.symmetric(horizontal:9,vertical:8),decoration:BoxDecoration(borderRadius:BorderRadius.circular(13),gradient:const LinearGradient(colors:[Colors.white,Color(0xFFFFF7EF)]),border:Border.all(color:_line),boxShadow:[BoxShadow(color:const Color(0x0D171514),blurRadius:8,offset:const Offset(0,3))]),child:Row(children:[Icon(i,color:_o,size:18),const SizedBox(width:6),Expanded(child:Text(s,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700))),if(n!=null)Text(n.toString(),style:const TextStyle(fontWeight:FontWeight.w900,color:_o))]))));
+ compact('Add Property',Icons.add_home_work,null,()=>open('Add Property'))
+ ])
+ ]);
+ Widget _portfolioMetric(String label,String value)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+  Text(value,style:const TextStyle(color:Color(0xFFFFF8EF),fontSize:23,fontWeight:FontWeight.w800)),
+  const SizedBox(height:3),Text(label,style:const TextStyle(color:Color(0xFFBDB0A4),fontSize:8,fontWeight:FontWeight.w700,letterSpacing:1))
+ ]);
+ Widget square(String s,IconData i,VoidCallback f)=>Material(
+  color:Colors.white,borderRadius:BorderRadius.circular(20),
+  child:InkWell(onTap:f,borderRadius:BorderRadius.circular(20),child:Container(
+   padding:const EdgeInsets.all(15),
+   decoration:BoxDecoration(borderRadius:BorderRadius.circular(20),border:Border.all(color:const Color(0xFFE9DED3)),boxShadow:const [BoxShadow(color:Color(0x0D292521),blurRadius:13,offset:Offset(0,5))]),
+   child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
+    Container(width:42,height:42,decoration:BoxDecoration(color:const Color(0xFFFFF0E5),borderRadius:BorderRadius.circular(14)),child:Icon(i,color:_o,size:22)),
+    Row(children:[Expanded(child:Text(s,style:const TextStyle(fontSize:14,fontWeight:FontWeight.w800,color:_ink))),const Icon(Icons.arrow_outward_rounded,color:_muted,size:17)])
+   ])
+  ))
+ );
+ Widget compact(String s,IconData i,int? n,VoidCallback f)=>Material(
+  color:Colors.white,borderRadius:BorderRadius.circular(14),
+  child:InkWell(onTap:f,borderRadius:BorderRadius.circular(14),child:Container(
+   padding:const EdgeInsets.symmetric(horizontal:11,vertical:9),
+   decoration:BoxDecoration(borderRadius:BorderRadius.circular(14),border:Border.all(color:_line)),
+   child:Row(children:[Icon(i,color:_o,size:17),const SizedBox(width:7),Expanded(child:Text(s,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w700,color:_ink))),if(n!=null)Container(padding:const EdgeInsets.symmetric(horizontal:6,vertical:3),decoration:BoxDecoration(color:const Color(0xFFFFF0E5),borderRadius:BorderRadius.circular(8)),child:Text(n.toString(),style:const TextStyle(fontSize:10,fontWeight:FontWeight.w900,color:_o)))])
+  ))
+ );
  Widget profile()=>ListView(padding:const EdgeInsets.all(20),children:[const Text('Owner Profile',style:TextStyle(fontSize:25,fontWeight:FontWeight.w800,color:_ink)),const SizedBox(height:20),const Center(child:CircleAvatar(radius:42,backgroundColor:Color(0xFFFFE5D2),child:Icon(Icons.person,color:_o,size:42))),const SizedBox(height:16),_profileRow(Icons.badge_outlined,'Full name','Add after account setup'),_profileRow(Icons.phone_outlined,'Mobile number','Not connected'),_profileRow(Icons.email_outlined,'Email address','Not connected'),_profileRow(Icons.fingerprint,'Owner UID','Generated after backend registration'),_profileRow(Icons.home_work_outlined,'Properties',properties.length.toString()),_profileRow(Icons.groups_outlined,'Active tenants',tenants.length.toString()),const Text('Profile details are demo placeholders until account and database integration.',style:TextStyle(color:_muted,fontSize:12))]);
  Widget _profileRow(IconData i,String title,String value)=>Container(margin:const EdgeInsets.only(bottom:9),padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(15),border:Border.all(color:_line)),child:Row(children:[Icon(i,color:_o),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(fontSize:11,color:_muted)),Text(value,style:const TextStyle(fontWeight:FontWeight.w700,color:_ink))]))]));
 }
