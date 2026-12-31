@@ -233,7 +233,33 @@ class _FeaturePageState extends State<_FeaturePage>{
  Widget income()=>_IncomeHistory(payments:widget.payments);
  int received()=>widget.payments.where((p)=>p['status']=='Approved').fold(0,(s,p)=>s+(int.tryParse(p['amount']??'0')??0));
  Widget metric(String s)=>Container(margin:const EdgeInsets.only(bottom:8),padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(12),border:Border.all(color:_line)),child:Row(children:[Expanded(child:Text(s)),Text('₹'+received().toString(),style:const TextStyle(fontWeight:FontWeight.w800))]));
- Future<void> addProperty()async{final n=await ask('Property name','e.g. Geeta Maa Residency');if(n==null||n.isEmpty)return;final city=await ask('City','City name');if(city==null)return;final initials=n.trim().split(RegExp(r'\\s+')).where((x)=>x.isNotEmpty).take(2).map((x)=>x[0].toUpperCase()).join();final code=initials+'-'+DateTime.now().millisecondsSinceEpoch.toString().substring(7);widget.properties.add({'name':n,'city':city,'code':code,'detail':'Property code: '+code});setState((){});widget.changed();}
+ Future<void> addProperty()async{
+  final n=await ask('Property name','e.g. Geeta Maa Residency');
+  if(n==null||n.trim().isEmpty)return;
+  final city=await ask('City','City name');
+  if(city==null||city.trim().isEmpty)return;
+  final address=await ask('Full address','House / street / area');
+  if(address==null||address.trim().isEmpty)return;
+  final rent=await ask('Default monthly rent (₹)','Enter amount',number:true);
+  if(rent==null||rent.trim().isEmpty)return;
+  final rentValue=int.tryParse(rent.trim());
+  if(rentValue==null||rentValue<0){
+    if(mounted)ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content:Text('Enter a valid non-negative rent amount.')));
+    return;
+  }
+  final initials=n.trim().split(RegExp(r'\\s+')).where((x)=>x.isNotEmpty)
+    .take(2).map((x)=>x[0].toUpperCase()).join();
+  final code='$initials-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
+  widget.properties.insert(0,{
+    'name':n.trim(),'city':city.trim(),'address':address.trim(),
+    'rent':rentValue.toString(),'code':code,
+    'detail':'$address, $city • Default rent ₹$rentValue • Property code: $code',
+  });
+  setState((){});widget.changed();
+  if(mounted)ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content:Text('Property added. Join code: $code')));
+}
  Future<void> announcement()async{final message=TextEditingController();String? attachment;final ok=await showDialog<bool>(context:context,builder:(x)=>StatefulBuilder(builder:(x,refresh)=>AlertDialog(title:const Text('Create announcement'),content:SizedBox(width:420,child:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:message,maxLines:4,decoration:const InputDecoration(hintText:'Write a message for tenants',border:OutlineInputBorder())),const SizedBox(height:12),OutlinedButton.icon(onPressed:()async{final result=await FilePicker.platform.pickFiles();if(result!=null){refresh(()=>attachment=result.files.single.name);}},icon:const Icon(Icons.attach_file),label:Text(attachment??'Attach photo or document')),if(attachment!=null)Text('Attached: $attachment',style:const TextStyle(fontSize:12,color:_muted))])),actions:[TextButton(onPressed:()=>Navigator.pop(x,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(x,true),child:const Text('Save'))])));if(ok==true&&message.text.trim().isNotEmpty){widget.announcements.insert(0,{'title':'Announcement','detail':message.text.trim(),'attachment':attachment??'No attachment','status':'Saved – WhatsApp not connected'});setState((){});widget.changed();}message.dispose();}
  Future<void> advance()async{if(widget.tenants.isEmpty){showDialog(context:context,builder:(x)=>AlertDialog(title:const Text('No tenants available'),content:const Text('Advance payment add karne se pehle New Tenant se tenant add karein.'),actions:[TextButton(onPressed:()=>Navigator.pop(x),child:const Text('OK'))]));return;}final t=await showDialog<Map<String,String>>(context:context,builder:(x)=>SimpleDialog(title:const Text('Select tenant'),children:widget.tenants.map((e)=>SimpleDialogOption(onPressed:()=>Navigator.pop(x,e),child:Text((e['name']??'')+' • Flat '+(e['unit']??'')))).toList()));if(t==null)return;final a=await ask('Advance amount','Amount in ₹',number:true);if(a==null||int.tryParse(a)==null)return;t['advance']=((int.tryParse(t['advance']??'0')??0)+int.parse(a)).toString();widget.advances.insert(0,{'name':t['name']??'','unit':t['unit']??'','amount':a,'status':'Advance receipt – demo'});setState((){});widget.changed();}
  Widget empty(String s)=>Container(padding:const EdgeInsets.all(24),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(14),border:Border.all(color:_line)),child:Text(s,textAlign:TextAlign.center,style:const TextStyle(color:_muted)));
