@@ -10,6 +10,7 @@ class ResidentialOwnerDashboard extends StatefulWidget {
 class _ResidentialOwnerDashboardState extends State<ResidentialOwnerDashboard>{
  int tab=0;
  final properties=<Map<String,String>>[], tenants=<Map<String,String>>[], requests=<Map<String,String>>[], complaints=<Map<String,String>>[], payments=<Map<String,String>>[], advances=<Map<String,String>>[], announcements=<Map<String,String>>[];
+ void searchFeatures()=>showSearch(context:context,delegate:_NookFeatureSearch(open));
  void open(String title)=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_FeaturePage(title:title,properties:properties,tenants:tenants,requests:requests,complaints:complaints,payments:payments,advances:advances,announcements:announcements,changed:()=>setState((){}))));
  @override Widget build(BuildContext context)=>Scaffold(backgroundColor:_bg,body:SafeArea(child:tab==0?home():profile()),bottomNavigationBar:NavigationBar(backgroundColor:const Color(0xFF292521),indicatorColor:const Color(0xFF5A4031),labelTextStyle:WidgetStateProperty.resolveWith((states)=>TextStyle(color:states.contains(WidgetState.selected)?const Color(0xFFFFB17B):const Color(0xFFBDB0A4),fontWeight:FontWeight.w700,fontSize:11)),selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const [NavigationDestination(icon:Icon(Icons.grid_view_rounded),label:'Home'),NavigationDestination(icon:Icon(Icons.person_outline),label:'Profile')]));
  Widget home()=>ListView(padding:const EdgeInsets.fromLTRB(18,12,18,28),children:[
@@ -21,6 +22,8 @@ class _ResidentialOwnerDashboardState extends State<ResidentialOwnerDashboard>{
   IconButton(onPressed:()=>open('Notifications'),icon:const Icon(Icons.notifications_none_rounded,color:_ink)),
   IconButton(onPressed:()=>setState(()=>tab=1),icon:const CircleAvatar(radius:21,backgroundColor:Color(0xFF292521),child:Icon(Icons.person_outline,color:Color(0xFFFFF8EF),size:21)))
  ]),
+ const SizedBox(height:16),
+ Material(color:Colors.white,borderRadius:BorderRadius.circular(16),child:InkWell(onTap:searchFeatures,borderRadius:BorderRadius.circular(16),child:Container(padding:const EdgeInsets.symmetric(horizontal:15,vertical:15),decoration:BoxDecoration(borderRadius:BorderRadius.circular(16),border:Border.all(color:_line)),child:const Row(children:[Icon(Icons.search_rounded,color:_muted,size:21),SizedBox(width:11),Expanded(child:Text('Search any feature or action',style:TextStyle(color:_muted,fontSize:13))),Text('SEARCH',style:TextStyle(color:_o,fontSize:8,fontWeight:FontWeight.w900,letterSpacing:1))])))),
  const SizedBox(height:18),
  Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(
   color:_ink,borderRadius:BorderRadius.circular(24),
@@ -183,4 +186,22 @@ class _MonthPayments extends StatelessWidget{
       ],
     ),
   );
+}
+
+class _NookFeatureSearch extends SearchDelegate<String?> {
+ final ValueChanged<String> onOpen;
+ _NookFeatureSearch(this.onOpen);
+ static const features=<String>[
+ 'Recent Payments','Monthly Rent','Pending Rent','Make Bill','New Tenant','Complaints','Tenant List','Advance Payment','Announcement','Add Property',
+ 'Security Deposit Management','Maintenance Management','Reports & Analytics','Tenant Exit Management','Meter History','Multiple Owner/Manager Access','Automatic Rent Reminders','Inventory Register','Help & Support Centre','Notification Centre','Digital Receipts','Activity Log','Account Security','Document Vault','Language Settings','Tenant History','Calendar & Events','Vacancy & Room Availability','Rental Agreement Management','Property Inspection','Expense & Profit Tracking','Tenant Self-Service Portal','Property Listing & Leads','Lead Management CRM','Smart Insights','Partial Payments & Payment Plans','Late Fee & Grace Period Rules','Bank Reconciliation','Owner Statements','Tenant Application & Screening','Digital Agreement Signing','Visitor & Delivery Management','Parking & Key Register','Staff Attendance & Shift Roster','Vendor Contracts','Purchase Requests','Amenity Booking','Polls & Resident Feedback','Accounting Export'
+ ];
+ @override List<Widget> buildActions(BuildContext context)=>[if(query.isNotEmpty)IconButton(onPressed:()=>query='',icon:const Icon(Icons.close_rounded))];
+ @override Widget buildLeading(BuildContext context)=>IconButton(onPressed:()=>close(context,null),icon:const Icon(Icons.arrow_back_rounded));
+ @override Widget buildResults(BuildContext context)=>_results();
+ @override Widget buildSuggestions(BuildContext context)=>_results();
+ Widget _results(){final q=query.trim().toLowerCase();final matches=features.where((s)=>q.isEmpty||s.toLowerCase().contains(q)).toList();return ListView(padding:const EdgeInsets.fromLTRB(16,8,16,24),children:[
+ if(q.isEmpty)const Padding(padding:EdgeInsets.only(bottom:12),child:Text('Find a feature and jump straight to it.',style:TextStyle(color:_muted))),
+ if(matches.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Text('No matching feature found. Try another keyword.',textAlign:TextAlign.center,style:TextStyle(color:_muted))),
+ ...matches.map((s)=>ListTile(leading:const CircleAvatar(backgroundColor:Color(0xFFFFF0E5),child:Icon(Icons.bolt_rounded,color:_o)),title:Text(s,style:const TextStyle(color:_ink,fontWeight:FontWeight.w700)),trailing:const Icon(Icons.arrow_forward_ios_rounded,size:15,color:_muted),onTap:()=>onOpen(s)))
+ ]);}
 }
