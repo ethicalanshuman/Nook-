@@ -24,12 +24,12 @@ class _ResidentialOwnerDashboardState extends State<ResidentialOwnerDashboard>{
  const SizedBox(height:18),
  Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(
   color:_ink,borderRadius:BorderRadius.circular(24),
-  gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF39332E),Color(0xFF171514)]),
+  gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF39332E),Color(0xFF292521)]),
   boxShadow:[BoxShadow(color:Color(0x33292521),blurRadius:20,offset:Offset(0,9))]),
   child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
    Row(children:[const Expanded(child:Text('OWNER OVERVIEW',style:TextStyle(color:Color(0xFFD8C7B8),fontSize:10,fontWeight:FontWeight.w800,letterSpacing:1.8))),Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:6),decoration:BoxDecoration(color:Color(0x26F07832),borderRadius:BorderRadius.circular(20)),child:const Text('MY PORTFOLIO',style:TextStyle(color:Color(0xFFFFB17B),fontSize:9,fontWeight:FontWeight.w800,letterSpacing:1)))]),
    const SizedBox(height:13),
-   const Text('Your spaces,\\nin control.',style:TextStyle(color:Color(0xFFFFF8EF),fontSize:27,height:1.08,fontWeight:FontWeight.w800,letterSpacing:-.7)),
+   const Text('Your spaces,\nin control.',style:TextStyle(color:Color(0xFFFFF8EF),fontSize:27,height:1.08,fontWeight:FontWeight.w800,letterSpacing:-.7)),
    const SizedBox(height:19),
    Row(children:[
     Expanded(child:_portfolioMetric('PROPERTIES',properties.length.toString())),
