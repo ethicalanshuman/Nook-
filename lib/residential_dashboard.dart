@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'nook_wordmark.dart';
-const _o=Color(0xFFFF6B00), _bg=Color(0xFFFFF8F1), _ink=Color(0xFF171514), _muted=Color(0xFF706A67), _line=Color(0xFFF0DCCB);
+const _o=Color(0xFFF07832), _bg=Color(0xFFFFF8EF), _ink=Color(0xFF292521), _muted=Color(0xFF706A67), _line=Color(0xFFF0DCCB);
 
 class ResidentialOwnerDashboard extends StatefulWidget {
  const ResidentialOwnerDashboard({super.key});
