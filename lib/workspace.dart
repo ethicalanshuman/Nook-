@@ -171,8 +171,12 @@ class _TenantDashboardScreenState extends State<TenantDashboardScreen> {
       } else if (normalized.contains('profile') || normalized.contains('account')) {
         setState(() => _tab = 3);
       } else if (normalized.contains('explore') || normalized.contains('room') ||
-          normalized.contains('hostel') || normalized.contains('shop')) {
-        setState(() => _tab = 0);
+          normalized.contains('hostel') || normalized.contains('shop') ||
+          normalized.contains('office') || normalized.contains('pg')) {
+        setState(() {
+          _tab = 0;
+          _query = normalized.contains('explore') ? '' : selection;
+        });
       } else {
         Navigator.push(context, MaterialPageRoute(builder: (_) => _SimpleSection(
           title: selection,
@@ -266,6 +270,7 @@ class _TenantFeatureSearch extends SearchDelegate<String?> {
     'Shops & Offices', 'My Bookings', 'Booking History',
     'Rent Payments', 'Payment History', 'Digital Receipts',
     'Complaints', 'Maintenance Requests', 'Announcements',
+    'NOOK Services', 'Electrician', 'Plumber', 'Cleaning',
     'Rental Agreement', 'Documents', 'Notifications',
     'Profile', 'Account Settings', 'Help & Support',
   ];
