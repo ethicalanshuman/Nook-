@@ -173,7 +173,56 @@ class _FeaturePageState extends State<_FeaturePage>{
     child:const Text('Create bill')),
   ));
  Future<void> pickTenant()async{if(widget.tenants.isEmpty)return;final t=await showDialog<Map<String,String>>(context:context,builder:(x)=>SimpleDialog(title:const Text('Select tenant'),children:widget.tenants.map((e)=>SimpleDialogOption(onPressed:()=>Navigator.pop(x,e),child:Text((e['name']??'')+' • '+(e['unit']??'')))).toList()));if(t!=null)createBill(t);}
- Future<void> createBill(Map<String,String> t)async{final cur=await ask('Current meter reading','Enter current reading',number:true);if(cur==null)return;final units=((int.tryParse(cur)??0)-(int.tryParse(t['meter']??'0')??0)).clamp(0,999999);final rate=int.tryParse(t['rate']??'8')??8;final rent=int.tryParse(t['rent']??'0')??0;final elec=units*rate;final total=rent+elec;final adv=int.tryParse(t['advance']??'0')??0;final used=adv.clamp(0,total);final payable=total-used;t['meter']=cur;t['advance']=(adv-used).toString();widget.payments.insert(0,{'name':t['name']??'','unit':t['unit']??'','uid':t['uid']??'','amount':payable.toString(),'status':payable==0?'Paid – advance adjusted':'Created – demo','detail':'Rent ₹'+rent.toString()+' + electricity '+units.toString()+' × ₹'+rate.toString()+'. Advance used ₹'+used.toString()+', remaining ₹'+(adv-used).toString()});setState((){});widget.changed();if(mounted)showDialog(context:context,builder:(x)=>AlertDialog(title:const Text('Bill created – demo'),content:Text('Total ₹'+total.toString()+'\nAdvance used ₹'+used.toString()+'\nPayable ₹'+payable.toString()+(payable==0?'\nPaid. No reminder required.':'\nWhatsApp sending is not connected.')),actions:[TextButton(onPressed:()=>Navigator.pop(x),child:const Text('Done'))]));}
+ Future<void> createBill(Map<String,String> t)async{
+  final now=DateTime.now();
+  final period='${now.year}-${now.month.toString().padLeft(2,'0')}';
+  if(t['billMonth']==period){
+    if(mounted)showDialog(context:context,builder:(x)=>AlertDialog(
+      title:const Text('Bill already created'),
+      content:const Text('A bill for this tenant already exists for the current month.'),
+      actions:[TextButton(onPressed:()=>Navigator.pop(x),child:const Text('OK'))]));
+    return;
+  }
+  final cur=await ask('Current meter reading','Enter current reading',number:true);
+  if(cur==null)return;
+  final current=int.tryParse(cur), previous=int.tryParse(t['meter']??'0');
+  if(current==null||current<0||previous==null||current<previous){
+    if(mounted)ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content:Text('Enter a valid meter reading equal to or higher than the previous reading.')));
+    return;
+  }
+  final rate=int.tryParse(t['rate']??'8')??8;
+  final rent=int.tryParse(t['rent']??'0')??0;
+  if(rate<0||rent<0){
+    if(mounted)ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content:Text('Rent and electricity rate cannot be negative.')));
+    return;
+  }
+  final units=current-previous;
+  final elec=units*rate;
+  final total=rent+elec;
+  final adv=int.tryParse(t['advance']??'0')??0;
+  final used=adv.clamp(0,total);
+  final payable=total-used;
+  final stamp=now.toIso8601String();
+  t['meter']=cur;
+  t['advance']=(adv-used).toString();
+  t['due']=payable.toString();
+  t['billMonth']=period;
+  widget.payments.insert(0,{
+    'name':t['name']??'','unit':t['unit']??'','uid':t['uid']??'',
+    'amount':payable.toString(),
+    'status':payable==0?'Paid – advance adjusted':'Created – demo',
+    'date':stamp.substring(0,10),'billMonth':period,
+    'detail':'Rent ₹$rent + electricity $units × ₹$rate. Advance used ₹$used; remaining advance ₹${adv-used}.',
+  });
+  setState((){});widget.changed();
+  if(mounted)showDialog(context:context,builder:(x)=>AlertDialog(
+    title:const Text('Bill created – demo'),
+    content:Text('Total ₹$total\nAdvance used ₹$used\nPayable ₹$payable'
+      +(payable==0?'\nFully covered by advance.':'\nWhatsApp sending is not connected.')),
+    actions:[TextButton(onPressed:()=>Navigator.pop(x),child:const Text('Done'))]));
+ }
  Widget income()=>_IncomeHistory(payments:widget.payments);
  int received()=>widget.payments.where((p)=>p['status']=='Approved').fold(0,(s,p)=>s+(int.tryParse(p['amount']??'0')??0));
  Widget metric(String s)=>Container(margin:const EdgeInsets.only(bottom:8),padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(12),border:Border.all(color:_line)),child:Row(children:[Expanded(child:Text(s)),Text('₹'+received().toString(),style:const TextStyle(fontWeight:FontWeight.w800))]));
