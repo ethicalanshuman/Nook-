@@ -304,9 +304,9 @@ class _NookFeatureSearch extends SearchDelegate<String?> {
  ];
  @override List<Widget> buildActions(BuildContext context)=>[if(query.isNotEmpty)IconButton(onPressed:()=>query='',icon:const Icon(Icons.close_rounded))];
  @override Widget buildLeading(BuildContext context)=>IconButton(onPressed:()=>close(context,null),icon:const Icon(Icons.arrow_back_rounded));
- @override Widget buildResults(BuildContext context)=>_results();
- @override Widget buildSuggestions(BuildContext context)=>_results();
- Widget _results(){final q=query.trim().toLowerCase();final matches=features.where((s)=>q.isEmpty||s.toLowerCase().contains(q)).toList();return ListView(padding:const EdgeInsets.fromLTRB(16,8,16,24),children:[
+ @override Widget buildResults(BuildContext context)=>_results(context);
+ @override Widget buildSuggestions(BuildContext context)=>_results(context);
+ Widget _results(BuildContext context){final q=query.trim().toLowerCase();final matches=features.where((s)=>q.isEmpty||s.toLowerCase().contains(q)).toList();return ListView(padding:const EdgeInsets.fromLTRB(16,8,16,24),children:[
  if(q.isEmpty)const Padding(padding:EdgeInsets.only(bottom:12),child:Text('Find a feature and jump straight to it.',style:TextStyle(color:_muted))),
  if(matches.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Text('No matching feature found. Try another keyword.',textAlign:TextAlign.center,style:TextStyle(color:_muted))),
  ...matches.map((s)=>ListTile(leading:const CircleAvatar(backgroundColor:Color(0xFFFFF0E5),child:Icon(Icons.bolt_rounded,color:_o)),title:Text(s,style:const TextStyle(color:_ink,fontWeight:FontWeight.w700)),trailing:const Icon(Icons.arrow_forward_ios_rounded,size:15,color:_muted),onTap:(){close(context,s);onOpen(s);}))
