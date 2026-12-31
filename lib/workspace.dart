@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'residential_dashboard.dart';
 
-const _orange = Color(0xFFFF6B00);
-const _cream = Color(0xFFFFF8F1);
-const _ink = Color(0xFF171514);
+const _orange = Color(0xFFF07832);
+const _cream = Color(0xFFFFF8EF);
+const _ink = Color(0xFF292521);
 const _muted = Color(0xFF706A67);
 const _line = Color(0xFFF0DCCB);
 
