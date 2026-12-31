@@ -159,30 +159,66 @@ class _TenantDashboardScreenState extends State<TenantDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      ListView(padding: const EdgeInsets.all(20), children: [
-        const Text('NOOK', style: TextStyle(color: _orange, fontSize: 25, fontWeight: FontWeight.w900)),
-        const Text('Find a place that feels like yours.', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: _ink)),
+      ListView(padding: const EdgeInsets.fromLTRB(18, 14, 18, 28), children: [
+        Row(children: [
+          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('NOOK', style: TextStyle(color: _orange, fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+            Text('DISCOVER YOUR SPACE', style: TextStyle(color: _muted, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.7)),
+          ])),
+          IconButton(onPressed: () {}, icon: const Icon(Icons.notifications_none_rounded, color: _ink)),
+          const CircleAvatar(backgroundColor: _ink, child: Icon(Icons.person_outline, color: _cream)),
+        ]),
+        const SizedBox(height: 16),
+        Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF39332E), Color(0xFF292521)]),
+          boxShadow: const [BoxShadow(color: Color(0x29292521), blurRadius: 18, offset: Offset(0, 8))]),
+          child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('FIND YOUR NEXT ADDRESS', style: TextStyle(color: Color(0xFFFFB17B), fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.7)),
+            SizedBox(height: 12),
+            Text('A space that\nfeels like yours.', style: TextStyle(color: _cream, fontSize: 28, height: 1.08, fontWeight: FontWeight.w800, letterSpacing: -.6)),
+            SizedBox(height: 8),
+            Text('Explore places to live, stay and work.', style: TextStyle(color: Color(0xFFD8C7B8), fontSize: 12)),
+          ])),
         const SizedBox(height: 18),
-        TextField(onChanged: (v) => setState(() => _query = v), decoration: InputDecoration(prefixIcon: const Icon(Icons.search, color: _orange), hintText: 'Search by city or property', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)))),
-        const SizedBox(height: 20), const Text('Explore stays', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 10),
+        TextField(onChanged: (v) => setState(() => _query = v), decoration: InputDecoration(
+          prefixIcon: const Icon(Icons.search, color: _orange), hintText: 'Search city or property',
+          filled: true, fillColor: Colors.white, contentPadding: const EdgeInsets.symmetric(vertical: 17),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: _line)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: _orange, width: 1.5)))),
+        const SizedBox(height: 24),
+        const Row(children: [Expanded(child: Text('Explore categories', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: _ink))), Text('DISCOVER', style: TextStyle(color: _muted, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.4))]),
+        const SizedBox(height: 12),
         _browseCard('Rooms & Flats', 'Independent rental spaces', Icons.apartment),
         _browseCard('Hostels & PGs', 'Choose a room or a bed', Icons.bed),
         _browseCard('Shops & Offices', 'Spaces for your business', Icons.storefront),
-        const SizedBox(height: 12), const Text('Listings will appear here when owners publish properties.', style: TextStyle(color: _muted)),
+        const SizedBox(height: 10),
+        const Text('Listings will appear here when owners publish properties.', style: TextStyle(color: _muted, fontSize: 12)),
       ]),
       const _SimpleSection(title: 'My bookings', subtitle: 'Your booking requests and stay details will appear here.', icon: Icons.calendar_month),
       const _SimpleSection(title: 'Payments', subtitle: 'View rent dues, payment history and receipts.', icon: Icons.receipt_long),
       const _SimpleSection(title: 'Profile', subtitle: 'Manage your tenant details and preferences.', icon: Icons.person),
     ];
-    return Scaffold(backgroundColor: _cream, body: SafeArea(child: pages[_tab]), bottomNavigationBar: NavigationBar(backgroundColor: Colors.white, indicatorColor: const Color(0xFFFFE5D2), selectedIndex: _tab, onDestinationSelected: (v) => setState(() => _tab = v), destinations: const [
+    return Scaffold(backgroundColor: _cream, body: SafeArea(child: pages[_tab]), bottomNavigationBar: NavigationBar(backgroundColor: _ink, indicatorColor: const Color(0xFF5A4031), labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(color: states.contains(WidgetState.selected) ? const Color(0xFFFFB17B) : const Color(0xFFBDB0A4), fontWeight: FontWeight.w700, fontSize: 11)), selectedIndex: _tab, onDestinationSelected: (v) => setState(() => _tab = v), destinations: const [
       NavigationDestination(icon: Icon(Icons.search), label: 'Explore'),
       NavigationDestination(icon: Icon(Icons.calendar_month), label: 'Bookings'),
       NavigationDestination(icon: Icon(Icons.payments), label: 'Payments'),
       NavigationDestination(icon: Icon(Icons.person_outline), label: 'Profile'),
     ]));
   }
-  Widget _browseCard(String title, String sub, IconData icon) => Container(margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: _line)), child: Row(children: [CircleAvatar(backgroundColor: const Color(0xFFFFE5D2), child: Icon(icon, color: _orange)), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: const TextStyle(fontWeight: FontWeight.w800, color: _ink)), Text(sub, style: const TextStyle(color: _muted, fontSize: 12))])), const Icon(Icons.arrow_forward_ios, size: 16, color: _muted)]));
+  Widget _browseCard(String title, String sub, IconData icon) => Container(
+    margin: const EdgeInsets.only(bottom: 11), padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: _line), boxShadow: const [BoxShadow(color: Color(0x0D292521), blurRadius: 12, offset: Offset(0, 4))]),
+    child: Row(children: [
+      Container(width: 48, height: 48, decoration: BoxDecoration(color: const Color(0xFFFFF0E5), borderRadius: BorderRadius.circular(15)), child: Icon(icon, color: _orange, size: 23)),
+      const SizedBox(width: 13),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: const TextStyle(fontWeight: FontWeight.w800, color: _ink, fontSize: 14)),
+        const SizedBox(height: 3), Text(sub, style: const TextStyle(color: _muted, fontSize: 11)),
+      ])),
+      const Icon(Icons.arrow_outward_rounded, size: 18, color: _muted),
+    ]));
 }
 
 class _SimpleSection extends StatelessWidget {
