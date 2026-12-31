@@ -305,7 +305,104 @@ class RoleEntryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => role == 'Owner'
       ? const OwnerRegistrationScreen()
-      : const TenantRegistrationScreen();
+      : const TenantPathChoiceScreen();
+}
+
+class TenantPathChoiceScreen extends StatelessWidget {
+  const TenantPathChoiceScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: cream,
+    appBar: AppBar(backgroundColor: cream, title: const Text('Continue as Tenant')),
+    body: ListView(padding: const EdgeInsets.all(22), children: [
+      const SizedBox(height: 12),
+      const Center(child: SizedBox(width: 190, height: 145,
+        child: _TenantPathIllustration())),
+      const SizedBox(height: 12),
+      const Text('What brings you to NOOK?',
+        textAlign: TextAlign.center,
+        style: TextStyle(color: ink, fontSize: 27, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 8),
+      const Text('Choose the path that matches your situation.',
+        textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 14)),
+      const SizedBox(height: 26),
+      _TenantPathCard(
+        icon: Icons.travel_explore_rounded,
+        title: 'Find a place',
+        detail: 'Explore rooms, flats, hostels, PGs and business spaces.',
+        action: 'Explore NOOK Discover',
+        onTap: () => Navigator.push(context,
+          MaterialPageRoute(builder: (_) => const TenantDashboardScreen())),
+      ),
+      const SizedBox(height: 15),
+      _TenantPathCard(
+        icon: Icons.key_rounded,
+        title: 'I already have a place',
+        detail: 'Join your existing property using the code shared by its owner.',
+        action: 'Join with building code',
+        onTap: () => Navigator.push(context,
+          MaterialPageRoute(builder: (_) => const TenantRegistrationScreen())),
+      ),
+      const SizedBox(height: 18),
+      Center(child: TextButton(
+        onPressed: () => Navigator.push(context,
+          MaterialPageRoute(builder: (_) => const TenantLoginScreen())),
+        child: const Text('Already registered? Log in',
+          style: TextStyle(color: orange, fontWeight: FontWeight.w800)),
+      )),
+    ]),
+  );
+}
+
+class _TenantPathCard extends StatelessWidget {
+  final IconData icon;
+  final String title, detail, action;
+  final VoidCallback onTap;
+  const _TenantPathCard({required this.icon, required this.title,
+    required this.detail, required this.action, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(22),
+    child: InkWell(
+      onTap: onTap, borderRadius: BorderRadius.circular(22),
+      child: Container(
+        padding: const EdgeInsets.all(19),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: cardBorder, width: 1.3),
+        ),
+        child: Row(children: [
+          Container(width: 54, height: 54,
+            decoration: BoxDecoration(color: cardFill,
+              borderRadius: BorderRadius.circular(17)),
+            child: Icon(icon, color: orange, size: 27)),
+          const SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: const TextStyle(color: ink,
+                fontSize: 17, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 5),
+              Text(detail, style: const TextStyle(color: muted,
+                fontSize: 12, height: 1.35)),
+              const SizedBox(height: 10),
+              Text(action, style: const TextStyle(color: orange,
+                fontWeight: FontWeight.w800, fontSize: 12)),
+            ])),
+          const Icon(Icons.arrow_forward_ios_rounded, color: orange, size: 17),
+        ]),
+      ),
+    ),
+  );
+}
+
+class _TenantPathIllustration extends StatelessWidget {
+  const _TenantPathIllustration();
+  @override
+  Widget build(BuildContext context) => const Icon(
+    Icons.apartment_rounded, size: 112, color: orange);
 }
 
 class TenantRegistrationScreen extends StatefulWidget {
