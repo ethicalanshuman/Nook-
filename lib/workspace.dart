@@ -156,6 +156,21 @@ class TenantDashboardScreen extends StatefulWidget {
 class _TenantDashboardScreenState extends State<TenantDashboardScreen> {
   int _tab = 0;
   String _query = '';
+
+  void _searchTenantFeatures() {
+    showSearch<String?>(
+      context: context,
+      delegate: _TenantFeatureSearch(),
+    ).then((selection) {
+      if (!mounted || selection == null) return;
+      final normalized = selection.toLowerCase();
+      final destination = normalized.contains('booking') ? 1
+          : normalized.contains('payment') || normalized.contains('receipt') || normalized.contains('rent') ? 2
+          : normalized.contains('profile') || normalized.contains('account') ? 3
+          : 0;
+      setState(() => _tab = destination);
+    });
+  }
   @override
   Widget build(BuildContext context) {
     final pages = [
@@ -165,8 +180,8 @@ class _TenantDashboardScreenState extends State<TenantDashboardScreen> {
             Text('NOOK', style: TextStyle(color: _orange, fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
             Text('DISCOVER YOUR SPACE', style: TextStyle(color: _muted, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.7)),
           ])),
-          IconButton(onPressed: () {}, icon: const Icon(Icons.notifications_none_rounded, color: _ink)),
-          const CircleAvatar(backgroundColor: _ink, child: Icon(Icons.person_outline, color: _cream)),
+          IconButton(onPressed: _searchTenantFeatures, tooltip: 'Search NOOK', icon: const Icon(Icons.search_rounded, color: _ink)),
+          IconButton(onPressed: () => setState(() => _tab = 3), tooltip: 'Profile', icon: const CircleAvatar(backgroundColor: _ink, child: Icon(Icons.person_outline, color: _cream))),
         ]),
         const SizedBox(height: 16),
         Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(
@@ -219,6 +234,68 @@ class _TenantDashboardScreenState extends State<TenantDashboardScreen> {
       ])),
       const Icon(Icons.arrow_outward_rounded, size: 18, color: _muted),
     ]));
+}
+
+
+class _TenantFeatureSearch extends SearchDelegate<String?> {
+  final List<String> _features = const [
+    'Explore properties', 'Rooms & Flats', 'Hostels & PGs',
+    'Shops & Offices', 'My Bookings', 'Booking History',
+    'Rent Payments', 'Payment History', 'Digital Receipts',
+    'Complaints', 'Maintenance Requests', 'Announcements',
+    'Rental Agreement', 'Documents', 'Notifications',
+    'Profile', 'Account Settings', 'Help & Support',
+  ];
+
+  @override
+  String get searchFieldLabel => 'Search any feature or action';
+
+  @override
+  List<Widget> buildActions(BuildContext context) => [
+    if (query.isNotEmpty)
+      IconButton(onPressed: () => query = '', icon: const Icon(Icons.clear_rounded)),
+  ];
+
+  @override
+  Widget buildLeading(BuildContext context) => IconButton(
+    onPressed: () => close(context, null),
+    icon: const Icon(Icons.arrow_back_rounded),
+  );
+
+  @override
+  Widget buildResults(BuildContext context) => _results();
+
+  @override
+  Widget buildSuggestions(BuildContext context) => _results();
+
+  Widget _results() {
+    final q = query.trim().toLowerCase();
+    final matches = _features.where((feature) =>
+      q.isEmpty || feature.toLowerCase().contains(q)).toList();
+    if (matches.isEmpty) {
+      return const Center(child: Text('No matching feature found.',
+        style: TextStyle(color: _muted)));
+    }
+    return ListView.separated(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      itemCount: matches.length,
+      separatorBuilder: (_, __) => const Divider(height: 1, indent: 58),
+      itemBuilder: (context, index) {
+        final feature = matches[index];
+        return ListTile(
+          leading: const CircleAvatar(
+            backgroundColor: Color(0xFFFFF0E5),
+            child: Icon(Icons.grid_view_rounded, color: _orange, size: 20),
+          ),
+          title: Text(feature, style: const TextStyle(
+            color: _ink, fontWeight: FontWeight.w700)),
+          trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 15,
+            color: _muted),
+          onTap: () => close(context, feature),
+        );
+      },
+    );
+  }
 }
 
 class _SimpleSection extends StatelessWidget {
