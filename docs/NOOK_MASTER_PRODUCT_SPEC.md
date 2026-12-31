@@ -465,3 +465,256 @@ A comparative review of publicly described capabilities from ADDA, NoBrokerHood,
 - Zoho Creator rental-management software comparison: https://www.zoho.com/creator/decode/best-rental-management-software
 
 Competitor pages describe their own products and claims; they are used as feature-discovery references, not as independent verification of quality or performance.
+
+
+## 16. Extended ecosystem research — additional non-duplicate capabilities
+
+A second research pass reviewed rental/property-management software, Indian property portals, resident platforms, payment infrastructure, provider marketplaces, tenant lifecycle workflows and privacy/trust requirements. This section adds capabilities only where the existing inventory did not already define the same workflow. Where an existing module owns the underlying record, these are extensions of that module—not parallel systems.
+
+### A. NOOK Manage — tenancy lifecycle and property operations
+
+16. **Move-in Condition & Handover Evidence Pack**
+    - At handover, capture room-by-room timestamped photos, meter readings, fixture condition, keys/access cards and jointly acknowledged notes.
+    - Generate a dated handover report visible to authorized owner and tenant.
+    - At move-out, compare against the same baseline and show proposed damage claims separately from normal wear and tear.
+    - Extends Property Inspection, Inventory Register and Tenant Exit; it must not create a second inspection or deposit ledger.
+
+17. **Rent Revision & Lease Change Workflow**
+    - Prepare proposed rent changes, effective date, notice period, reason and supporting agreement clause.
+    - Tenant can view, acknowledge, discuss or raise a dispute; owner confirms the final amendment.
+    - Preserve old and new terms, consent, timestamps and signed amendment documents.
+    - Connect to Rental Agreement Management, Digital Agreement Signing and billing schedules; never silently rewrite historical bills.
+
+18. **Owner Offer Guardrails & Counter-Offer History**
+    - Owner can set confidential negotiation boundaries for a listing: minimum acceptable rent, deposit range, preferred tenure and permitted move-in date.
+    - An offer outside those boundaries requires explicit owner approval; owner may accept, decline or counter.
+    - Keep a versioned offer history and disclose only the terms intended for each participant.
+    - This is a Discover-to-Lease negotiation workflow, not another CRM or tenant-screening score.
+
+19. **Multi-Utility Billing & Tariff Rules**
+    - Support configurable bill components beyond electricity: water, gas, internet, common-area charges and other owner-defined utilities.
+    - Each component can use fixed, measured, percentage/shared allocation or manually entered charges, with effective-dated tariffs and visible calculation details.
+    - Preserve source readings and bill-line provenance; avoid double charging when a utility is already included in rent.
+    - Extends Make Bill and Meter History; one bill and one financial ledger remain authoritative.
+
+20. **Shared Utility Allocation & Sub-meter Reconciliation**
+    - Allocate a master utility bill across units using approved methods such as sub-meter consumption, occupancy, area, equal share or owner-defined weights.
+    - Show the total source invoice, allocation method, unit shares and any unallocated difference.
+    - Flag missing/implausible readings for review; never silently distribute unexplained differences.
+    - This is a specialized calculation within utility billing, not a separate accounting system.
+
+21. **Vacancy Waitlist & Matching Queue**
+    - Let seekers opt into a waitlist for a property, room type, locality, budget and availability window.
+    - Notify eligible seekers when a matching vacancy becomes available, subject to listing visibility and contact preferences.
+    - Owners can review the queue and invite applications; waitlist membership is not a booking or promise of allotment.
+    - Connects Discover search, saved preferences, enquiry and application workflow.
+
+22. **Portfolio Bulk Operations**
+    - Authorized owners/managers can perform controlled bulk actions across selected properties/units, such as update availability, assign staff, publish notices, export records or apply a reviewed reminder rule.
+    - Preview affected records, validate permissions and show a confirmation summary before execution.
+    - High-impact financial, agreement, access and deletion actions remain individually confirmed or excluded from bulk actions.
+    - Reduces repetitive administration without creating a second property-management workflow.
+
+23. **Tenant Move-in Orientation & House-rule Acknowledgement**
+    - Present property-specific rules, emergency contacts, utility instructions, waste/parking guidance and move-in steps during onboarding.
+    - Record the exact version shown, acknowledgement timestamp and any required tenant response.
+    - Owners can update future versions without overwriting prior acknowledgements.
+    - Reuses Announcements, Document Vault and Tenant Onboarding; it is a structured acknowledgement flow, not another chat or announcement feed.
+
+### B. NOOK Discover — trust, search and conversion
+
+24. **Listing Freshness & Availability Confidence**
+    - Require periodic owner/agent confirmation that a listing is still available and its rent, deposit, photos and key facts remain accurate.
+    - Automatically reduce visibility or pause stale listings until reconfirmed; show last-confirmed date.
+    - Allow seekers to report already-rented, unavailable or inaccurate listings.
+    - Complements existing Listing Moderation; availability is never inferred solely from an old listing.
+
+25. **Owner / Agent Identity & Listing Authority Verification**
+    - Separate phone/account verification from proof that a person is authorized to advertise a specific property.
+    - Support owner, authorized representative and broker roles with evidence review and expiry/revalidation.
+    - Display precise verification labels (for example, “phone verified” or “authority documents reviewed”), not an ambiguous blanket “100% verified” badge.
+    - Restrict document access and retain reviewer/audit history.
+
+26. **Duplicate, Impersonation & Scam Case Detection**
+    - Detect likely duplicate listings, reused photos/contact details, suspicious price deviations, impersonation and repeated abuse patterns.
+    - Provide report categories, evidence upload, case status, human review, appeal and enforcement history.
+    - Avoid automatic public accusations; use risk flags for moderation review.
+    - Builds on Listing Moderation and Admin audit tools; reports feed one Trust & Safety case queue.
+
+27. **Brokerage & Total Move-in Cost Disclosure**
+    - Require clear disclosure of brokerage, service fees, refundable/non-refundable charges, deposit, advance rent and other mandatory costs before a seeker submits an enquiry or application.
+    - Show an estimated move-in amount with itemized assumptions and distinguish owner-posted from broker-posted listings.
+    - Track changes to disclosed fees and require re-acknowledgement for material changes.
+    - Complements listing details and tenant application; does not create another payment ledger.
+
+28. **Saved Searches, Price/Availability Alerts & Search Preferences**
+    - Seekers can save search criteria and receive opt-in alerts for new matches, material rent changes or availability changes.
+    - Provide frequency controls, quiet hours, channel preferences and one-tap pause/unsubscribe.
+    - Reuse Discover search and Notification Preferences; do not create a separate messaging system.
+
+29. **Map-Based Area & Commute Discovery**
+    - Add map-based search with location clusters, drawn search areas and optional nearby landmarks/transit/commute estimates where reliable data is available.
+    - Clearly label estimated travel times and third-party map data; allow list-only search for users who do not want location access.
+    - Keep precise seeker location private and request permission only when needed.
+    - Extends Discover filters; external maps/places/route data require provider selection and licensing.
+
+30. **Lead Assignment, Response SLA & Source Attribution**
+    - Route enquiries to the responsible owner, manager or broker based on property assignment and availability.
+    - Track first-response time, follow-up due dates, enquiry source, visit conversion and unassigned/overdue leads.
+    - Allow reassignment with a reason and preserve the full lead activity history.
+    - Extends Lead Management CRM; it does not create a separate lead record.
+
+### C. NOOK Services — service delivery and provider operations
+
+31. **Service Scheduling, Dispatch & Rescheduling**
+    - Support appointment windows, provider travel/service-area constraints, assignment, customer confirmation and rescheduling.
+    - Notify both sides of schedule changes and retain the agreed appointment history.
+    - Handle urgent requests separately from ordinary appointments with clear availability disclaimers.
+    - Extends existing booking status/tracking; one booking remains authoritative.
+
+32. **Service Completion Evidence, Warranty & Rework**
+    - Provider records work performed, materials/parts, before-and-after evidence and customer completion acknowledgement.
+    - Support a defined workmanship warranty window, rework request and escalation linked to the original booking.
+    - Separate a genuine service-quality complaint from a new maintenance issue.
+    - Extends Reviews, Maintenance and Dispute Handling; do not create a duplicate booking.
+
+33. **Provider Settlement & Commission Reconciliation**
+    - Maintain a transparent statement of completed jobs, platform commission, taxes/adjustments where applicable, refunds/chargebacks and provider payable balance.
+    - Define settlement eligibility, hold reasons, payout status and downloadable statements.
+    - Actual payouts require a regulated/approved payment partner and contractual/legal review; NOOK must not act as an unlicensed wallet or escrow.
+    - This is the provider side of the existing marketplace financial model, not a second customer payment ledger.
+
+34. **Booking Cancellation, No-show & Refund Policy Engine**
+    - Define customer/provider cancellation windows, late cancellation, no-show evidence, rescheduling limits and refund eligibility before confirmation.
+    - Apply the policy consistently, show the calculation and route exceptions to human review.
+    - Record refund status against the original payment; never create an unlinked refund transaction.
+    - Extends existing booking and dispute workflows.
+
+### D. NOOK Platform — reliability, governance and integrations
+
+35. **Data Import, Migration & Reconciliation Centre**
+    - Guided import for properties, units, tenants, opening balances, agreements and expenses from approved CSV/templates.
+    - Validate formats, identify duplicates, preview changes and provide row-level error reports before import.
+    - Support migration sign-off and reconciliation totals; imported financial opening balances must be clearly distinguished from verified historical transactions.
+    - Provide controlled export for portability and account closure, respecting privacy and permissions.
+
+36. **Consent & Communication Permission Ledger**
+    - Record what personal data is collected, for which purpose, the notice/version shown, consent or other lawful basis where applicable, timestamp and withdrawal/preferences.
+    - Separate essential service/security notices from optional marketing and promotional messages.
+    - Keep channel-specific opt-in/opt-out and proof of communication preference changes.
+    - Complements Notification Preferences and Privacy Controls; consent records are not generic activity notifications.
+
+37. **Retention, Deletion & Legal-Hold Workflow**
+    - Define retention schedules by record category, legal/contractual requirement and business purpose.
+    - Provide authorized data access/export/correction/deletion request handling, identity verification, progress tracking and response evidence.
+    - Where records must be retained for legal, financial or dispute reasons, restrict access and document the retention basis rather than silently deleting them.
+    - Implement with qualified legal/privacy review for applicable jurisdictions; do not promise deletion where a lawful retention duty applies.
+
+38. **Trust & Safety Case Management**
+    - One restricted case-management queue for reports involving scams, harassment, fake listings, impersonation, provider misconduct, review manipulation and platform abuse.
+    - Include severity, evidence, affected accounts/listings/bookings, reviewer assignment, actions, appeal and resolution timeline.
+    - Separate customer support questions from safety incidents; tightly restrict sensitive evidence and privileged staff access.
+    - Extends Listing Moderation and Help & Support without merging their user-facing purposes.
+
+39. **Support Grievance Escalation & Service-Level Tracking**
+    - Configure category-based response/resolution targets, escalation timers, reopened cases and supervisor review.
+    - Show ticket status and expected next update to the user; measure backlog and missed targets internally.
+    - Publish the applicable grievance contact/process and escalation path after legal review.
+    - Extends Help & Support tickets; no parallel support inbox.
+
+40. **Platform Status & Incident Communication**
+    - Publish service availability, planned maintenance, active incidents, affected modules and resolution updates.
+    - Provide internal incident ownership, severity, timeline, customer-impact notes and post-incident review.
+    - Keep incident notices separate from property announcements and ordinary notifications.
+    - Helps users distinguish a NOOK outage from a property-specific issue.
+
+41. **Partner API, Webhooks & Integration Control Centre**
+    - Provide documented, versioned APIs/webhooks for approved partners (accounting, payment, messaging, maps, screening and listing channels) when business and security readiness permit.
+    - Include scoped API keys, OAuth where appropriate, webhook signatures, delivery retries, idempotency, rate limits, revocation and integration event logs.
+    - Give owners an integration status/permission view; never expose tenant data to a partner without an authorized purpose and lawful basis.
+    - This is the integration platform foundation, not a promise that any named third-party integration is already available.
+
+42. **Low-Connectivity Mode & Safe Sync**
+    - Allow selected read-only or draft workflows to remain usable on unreliable networks, with clear last-synced timestamps.
+    - Queue only safe, idempotent drafts/actions; require server validation and conflict review before committing financial, tenancy or permission changes.
+    - Never show an offline payment or approval as confirmed.
+    - Design for mobile networks and low-end devices; define which data may be cached and securely clear it on logout/revocation.
+
+43. **Accessibility & Assisted Interaction**
+    - Support screen readers, scalable text, sufficient contrast, keyboard/trackpad navigation, clear focus states and accessible form errors.
+    - Offer optional voice input/read-aloud for supported languages, with explicit microphone permission and a text alternative.
+    - Test core flows with accessibility checks and users with varied abilities; do not make voice the only way to complete a task.
+    - This is a cross-platform quality requirement, not a separate product module.
+
+### Priority and release guidance for Section 16
+
+**P0 — trust, safety and operational foundations before public scale**
+- Listing freshness and availability confidence (24)
+- Owner/agent authority verification and precise trust labels (25)
+- Scam/impersonation case detection and human moderation (26)
+- Consent and communication permission ledger (36)
+- Retention/deletion/legal-hold workflow (37)
+- Trust & Safety case management (38)
+- Data import validation and reconciliation (35)
+- Low-connectivity safe-sync rules (42)
+- Accessibility baseline (43)
+
+**P1 — high-value rental and marketplace conversion**
+- Move-in condition and handover evidence (16)
+- Rent revision and lease change workflow (17)
+- Multi-utility billing and tariff rules (19)
+- Brokerage and total move-in cost disclosure (27)
+- Saved searches and opt-in alerts (28)
+- Lead assignment, response SLA and source attribution (30)
+- Support grievance escalation (39)
+- Portfolio bulk operations (22)
+
+**P2 — growth and service quality**
+- Shared utility allocation/sub-meter reconciliation (20)
+- Owner offer guardrails and counter-offer history (18)
+- Vacancy waitlist and matching queue (21)
+- Tenant move-in orientation and house-rule acknowledgement (23)
+- Map-based area/commute discovery (29)
+- Service scheduling and dispatch (31)
+- Service completion evidence, warranty and rework (32)
+- Provider settlement and commission reconciliation (33)
+- Cancellation/no-show/refund policy engine (34)
+- Partner API/webhooks/integration centre (41)
+
+**P3 — scale and resilience**
+- Platform bulk-operation enhancements beyond safe initial actions (22)
+- Platform status and incident communication (40)
+- Advanced import/migration tooling for large portfolios (35)
+- Expanded low-connectivity draft workflows (42)
+- Advanced accessibility and assisted interaction (43)
+
+Priorities are proposed product sequencing, not a promise that every feature belongs in the first public release. Validate demand with pilot owners, tenants, seekers and providers before committing build cost.
+
+### Explicit duplicate-control decisions
+
+The following are not new standalone features because NOOK already has an owning module:
+- Digital move-in/move-out inspection evidence → Property Inspection + Tenant Exit + Inventory Register.
+- Rent increase and agreement amendment history → Rental Agreement Management + Digital Agreement Signing.
+- Additional utility charges → Make Bill + Meter History.
+- Waitlist and saved search notifications → Discover Search + Lead CRM + Notification Centre.
+- Listing reports and fraud flags → Listing Moderation + Admin; Section 16 adds stronger verification and a unified safety-case process.
+- Provider appointment and completion records → NOOK Services Booking; Section 16 adds dispatch, warranty and settlement details.
+- User consent/preferences → Privacy Controls + Notification Preferences; Section 16 defines purpose/version evidence.
+- Data deletion/export → Cross-platform privacy controls; Section 16 defines operational workflow and retention exceptions.
+- Offline mode/accessibility → cross-platform engineering requirements, not duplicate user-facing modules.
+
+### Additional research references
+
+- Software Advice, Property Management Software 2026 buyer conversations and common complaints: https://www.softwareadvice.com/property/rental-property-management-software-comparison/
+- Capterra, property-management features and buyer priorities: https://www.capterra.com/real-estate-property-management-software/
+- Buildium, rental management workflow overview: https://www.buildium.com/blog/what-is-property-management-software/
+- ADDA, rental manager and tenant workflows: https://ind.adda.io/rental-management
+- PropZolo, India rental workflows, deposits and owner approvals: https://propzolo.com/solutions/property-managers
+- Magicbricks, listing freshness and owner/broker transparency: https://www.magicbricks.com/why-trust-us
+- NPCI, MyUPI payment mandates and grievance workflows: https://www.npci.org.in/product/myupi.html
+- NPCI UPI AutoPay enhancement circular (7 October 2025): https://www.npci.org.in/uploads/UPI_OC_No_223_FY_2025_26_Enhancement_of_UPI_Autopay_88b38535cb.pdf
+- Government of India, Digital Personal Data Protection Rules, 2025: https://www.meity.gov.in/static/uploads/2025/11/53450e6e5dc0bfa85ebd78686cadad39.pdf
+- NoBrokerHood, resident and property operations: https://www.nobrokerhood.com/solutions/nobrokerhood-features
+- MyGate, resident platform capabilities: https://play.google.com/store/apps/details?id=com.mygate.user
+
+Research caveat: competitor feature pages are product descriptions, not independent proof of service quality. Legal, tax, payment, screening, identity-verification and privacy workflows require India-specific professional review and provider due diligence before launch.
