@@ -164,11 +164,22 @@ class _TenantDashboardScreenState extends State<TenantDashboardScreen> {
     ).then((selection) {
       if (!mounted || selection == null) return;
       final normalized = selection.toLowerCase();
-      final destination = normalized.contains('booking') ? 1
-          : normalized.contains('payment') || normalized.contains('receipt') || normalized.contains('rent') ? 2
-          : normalized.contains('profile') || normalized.contains('account') ? 3
-          : 0;
-      setState(() => _tab = destination);
+      if (normalized.contains('booking')) {
+        setState(() => _tab = 1);
+      } else if (normalized.contains('payment') || normalized.contains('receipt') || normalized.contains('rent')) {
+        setState(() => _tab = 2);
+      } else if (normalized.contains('profile') || normalized.contains('account')) {
+        setState(() => _tab = 3);
+      } else if (normalized.contains('explore') || normalized.contains('room') ||
+          normalized.contains('hostel') || normalized.contains('shop')) {
+        setState(() => _tab = 0);
+      } else {
+        Navigator.push(context, MaterialPageRoute(builder: (_) => _SimpleSection(
+          title: selection,
+          subtitle: 'This NOOK feature will open here as its workflow is connected.',
+          icon: Icons.grid_view_rounded,
+        )));
+      }
     });
   }
   @override
