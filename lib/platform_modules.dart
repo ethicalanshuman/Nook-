@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const _orange = Color(0xFFF07832);
 const _cream = Color(0xFFFFF8EF);
@@ -17,6 +19,41 @@ class _NookPlatformModulesState extends State<NookPlatformModules> {
   int _tab = 0;
   final _listings = <String>[];
   final _serviceRequests = <String>[];
+  static const _storageKey = 'nook_platform_workspace_v1';
+
+  @override
+  void initState() {
+    super.initState();
+    _restore();
+  }
+
+  Future<void> _restore() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_storageKey);
+      if (raw == null) return;
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      if (!mounted) return;
+      setState(() {
+        _listings
+          ..clear()
+          ..addAll((data['listings'] as List? ?? const []).whereType<String>());
+        _serviceRequests
+          ..clear()
+          ..addAll((data['serviceRequests'] as List? ?? const []).whereType<String>());
+      });
+    } catch (_) {
+      // A damaged local cache must not block the workspace.
+    }
+  }
+
+  Future<void> _save() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_storageKey, jsonEncode({
+      'listings': _listings,
+      'serviceRequests': _serviceRequests,
+    }));
+  }
 
   Future<void> _addItem(String title, String hint, List<String> target) async {
     final controller = TextEditingController();
@@ -45,7 +82,10 @@ class _NookPlatformModulesState extends State<NookPlatformModules> {
       ),
     );
     controller.dispose();
-    if (value != null && value.isNotEmpty) setState(() => target.insert(0, value));
+    if (value != null && value.isNotEmpty) {
+      setState(() => target.insert(0, value));
+      await _save();
+    }
   }
 
   @override
