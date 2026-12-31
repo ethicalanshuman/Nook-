@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'workspace.dart';
-import 'admin_panel.dart';
 import 'nook_wordmark.dart';
 
 void main() => runApp(const NookApp());
@@ -27,7 +26,6 @@ class NookApp extends StatelessWidget {
       colorScheme: ColorScheme.fromSeed(seedColor: orange),
     ),
     home: const RoleSelectionScreen(),
-    routes: {'/admin': (_) => const NookAdminScreen()},
   );
 }
 
