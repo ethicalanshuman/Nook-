@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:file_picker/file_picker.dart';
 import 'nook_wordmark.dart';
 import 'platform_modules.dart';
@@ -10,10 +12,40 @@ class ResidentialOwnerDashboard extends StatefulWidget {
 }
 class _ResidentialOwnerDashboardState extends State<ResidentialOwnerDashboard>{
  int tab=0;
+ bool _loading=true;
  final properties=<Map<String,String>>[], tenants=<Map<String,String>>[], requests=<Map<String,String>>[], complaints=<Map<String,String>>[], payments=<Map<String,String>>[], advances=<Map<String,String>>[], announcements=<Map<String,String>>[];
+ static const _storageKey='nook_owner_workspace_v1';
+ @override void initState(){super.initState();_restoreWorkspace();}
+ Future<void> _restoreWorkspace()async{
+  try{
+   final prefs=await SharedPreferences.getInstance();
+   final raw=prefs.getString(_storageKey);
+   if(raw!=null){
+    final data=jsonDecode(raw) as Map<String,dynamic>;
+    void restore(String key,List<Map<String,String>> target){
+     final values=data[key];
+     if(values is List){target.addAll(values.whereType<Map>().map((e)=>e.map((k,v)=>MapEntry(k.toString(),v.toString()))));}
+    }
+    restore('properties',properties);restore('tenants',tenants);
+    restore('requests',requests);restore('complaints',complaints);
+    restore('payments',payments);restore('advances',advances);
+    restore('announcements',announcements);
+   }
+  }catch(_){/* Keep the dashboard usable if a local cache is damaged. */}
+  if(mounted)setState(()=>_loading=false);
+ }
+ Future<void> _saveWorkspace()async{
+  final prefs=await SharedPreferences.getInstance();
+  await prefs.setString(_storageKey,jsonEncode({
+   'properties':properties,'tenants':tenants,'requests':requests,
+   'complaints':complaints,'payments':payments,'advances':advances,
+   'announcements':announcements,
+  }));
+ }
+ void _changed(){if(mounted)setState((){});_saveWorkspace();}
  void searchFeatures()=>showSearch(context:context,delegate:_NookFeatureSearch(open));
- void open(String title)=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_FeaturePage(title:title,properties:properties,tenants:tenants,requests:requests,complaints:complaints,payments:payments,advances:advances,announcements:announcements,changed:()=>setState((){}))));
- @override Widget build(BuildContext context)=>Scaffold(backgroundColor:_bg,body:SafeArea(child:switch(tab){0=>home(),1=>propertiesPage(),2=>financePage(),3=>operationsPage(),_=>profile()}),bottomNavigationBar:NavigationBar(backgroundColor:Colors.white,indicatorColor:const Color(0xFFFFE5D2),labelTextStyle:WidgetStateProperty.resolveWith((states)=>TextStyle(color:states.contains(WidgetState.selected)?_o:_muted,fontWeight:FontWeight.w700,fontSize:10)),selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const [NavigationDestination(icon:Icon(Icons.grid_view_rounded),label:'Home'),NavigationDestination(icon:Icon(Icons.apartment_rounded),label:'Properties'),NavigationDestination(icon:Icon(Icons.payments_outlined),label:'Finance'),NavigationDestination(icon:Icon(Icons.tune_rounded),label:'Operations'),NavigationDestination(icon:Icon(Icons.person_outline),label:'Profile')]));
+ void open(String title)=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_FeaturePage(title:title,properties:properties,tenants:tenants,requests:requests,complaints:complaints,payments:payments,advances:advances,announcements:announcements,changed:_changed)));
+ @override Widget build(BuildContext context)=>Scaffold(backgroundColor:_bg,body:_loading?const Center(child:CircularProgressIndicator(color:_o)):SafeArea(child:switch(tab){0=>home(),1=>propertiesPage(),2=>financePage(),3=>operationsPage(),_=>profile()}),bottomNavigationBar:NavigationBar(backgroundColor:Colors.white,indicatorColor:const Color(0xFFFFE5D2),labelTextStyle:WidgetStateProperty.resolveWith((states)=>TextStyle(color:states.contains(WidgetState.selected)?_o:_muted,fontWeight:FontWeight.w700,fontSize:10)),selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const [NavigationDestination(icon:Icon(Icons.grid_view_rounded),label:'Home'),NavigationDestination(icon:Icon(Icons.apartment_rounded),label:'Properties'),NavigationDestination(icon:Icon(Icons.payments_outlined),label:'Finance'),NavigationDestination(icon:Icon(Icons.tune_rounded),label:'Operations'),NavigationDestination(icon:Icon(Icons.person_outline),label:'Profile')]));
  Widget _sectionHeader(String title,String subtitle)=>Padding(padding:const EdgeInsets.only(bottom:16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(color:_ink,fontSize:25,fontWeight:FontWeight.w900,letterSpacing:-.6)),const SizedBox(height:5),Text(subtitle,style:const TextStyle(color:_muted,fontSize:12))]));
  Widget _moduleTile(String title,String subtitle,IconData icon,VoidCallback action)=>Container(margin:const EdgeInsets.only(bottom:10),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(16),border:Border.all(color:_line)),child:ListTile(contentPadding:const EdgeInsets.symmetric(horizontal:14,vertical:5),leading:Container(width:42,height:42,decoration:BoxDecoration(color:const Color(0xFFFFF0E5),borderRadius:BorderRadius.circular(13)),child:Icon(icon,color:_o)),title:Text(title,style:const TextStyle(color:_ink,fontWeight:FontWeight.w800,fontSize:13)),subtitle:Text(subtitle,style:const TextStyle(color:_muted,fontSize:11)),trailing:const Icon(Icons.arrow_forward_ios_rounded,size:15,color:_muted),onTap:action));
  Widget propertiesPage()=>ListView(padding:const EdgeInsets.fromLTRB(18,18,18,28),children:[_sectionHeader('Properties','Manage every rental space from one place.'),Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:const Color(0xFFFFEBDD),borderRadius:BorderRadius.circular(18)),child:Row(children:[const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Your portfolio',style:TextStyle(color:_ink,fontWeight:FontWeight.w800,fontSize:16)),SizedBox(height:4),Text('Add properties, organise units and track occupancy.',style:TextStyle(color:_muted,fontSize:11))])),FilledButton.icon(onPressed:()=>open('Add Property'),style:FilledButton.styleFrom(backgroundColor:_o),icon:const Icon(Icons.add,size:17),label:const Text('Add'))])),const SizedBox(height:16),_moduleTile('All properties','${properties.length} properties in your portfolio',Icons.apartment,()=>open('Add Property')),_moduleTile('Units & availability','Rooms, flats, beds and vacant spaces',Icons.meeting_room,()=>open('Property Units')),_moduleTile('Tenant directory','${tenants.length} active tenant records',Icons.groups_rounded,()=>open('Tenant List')),_moduleTile('Joining requests','Review and approve tenant requests',Icons.person_add_alt_1,()=>open('New Tenant'))]);
