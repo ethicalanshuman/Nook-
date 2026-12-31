@@ -89,7 +89,7 @@ class _ResidentialOwnerDashboardState extends State<ResidentialOwnerDashboard>{
  square('Recent Payments',Icons.payments_outlined,()=>open('Recent Payments')),
  square('Monthly Rent',Icons.currency_rupee_rounded,()=>open('Monthly Rent')),
  square('Pending Rent',Icons.pending_actions_rounded,()=>open('Pending Rent')),
- square('Make Bill',Icons.receipt_long_rounded,()=>open('Make Bill'))
+ square('Make Bill',Icons.receipt_long_rounded,()=>open('Make Bill'),badge:tenants.where((t)=>t['billMonth']!='${DateTime.now().year}-${DateTime.now().month.toString().padLeft(2,'0')}').length)
  ]),
  const SizedBox(height:22),
  Row(children:[const Expanded(child:Text('Property operations',style:TextStyle(fontSize:19,fontWeight:FontWeight.w800,color:_ink,letterSpacing:-.4))),Text('QUICK ACCESS',style:TextStyle(color:_muted,fontSize:9,fontWeight:FontWeight.w800,letterSpacing:1.2))]),
@@ -107,13 +107,13 @@ class _ResidentialOwnerDashboardState extends State<ResidentialOwnerDashboard>{
   Text(value,style:const TextStyle(color:_ink,fontSize:23,fontWeight:FontWeight.w800)),
   const SizedBox(height:3),Text(label,style:const TextStyle(color:_muted,fontSize:8,fontWeight:FontWeight.w700,letterSpacing:1))
  ]);
- Widget square(String s,IconData i,VoidCallback f)=>Material(
+ Widget square(String s,IconData i,VoidCallback f,{int? badge})=>Material(
   color:Colors.white,borderRadius:BorderRadius.circular(20),
   child:InkWell(onTap:f,borderRadius:BorderRadius.circular(20),child:Container(
    padding:const EdgeInsets.all(15),
    decoration:BoxDecoration(borderRadius:BorderRadius.circular(20),border:Border.all(color:const Color(0xFFE9DED3)),boxShadow:const [BoxShadow(color:Color(0x0D292521),blurRadius:13,offset:Offset(0,5))]),
    child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
-    Container(width:42,height:42,decoration:BoxDecoration(color:const Color(0xFFFFF0E5),borderRadius:BorderRadius.circular(14)),child:Icon(i,color:_o,size:22)),
+    Row(children:[Container(width:42,height:42,decoration:BoxDecoration(color:const Color(0xFFFFF0E5),borderRadius:BorderRadius.circular(14)),child:Icon(i,color:_o,size:22)),const Spacer(),if(badge!=null&&badge>0)Container(padding:const EdgeInsets.symmetric(horizontal:8,vertical:4),decoration:BoxDecoration(color:_o,borderRadius:BorderRadius.circular(20)),child:Text(badge>99?'99+':badge.toString(),style:const TextStyle(color:Colors.white,fontSize:10,fontWeight:FontWeight.w900)))]),
     Row(children:[Expanded(child:Text(s,style:const TextStyle(fontSize:14,fontWeight:FontWeight.w800,color:_ink))),const Icon(Icons.arrow_outward_rounded,color:_muted,size:17)])
    ])
   ))
@@ -165,8 +165,8 @@ class _FeaturePageState extends State<_FeaturePage>{
     const Text('Scheduled automatic generation will activate after backend setup. For now, create each pending bill manually from this list.',
       style:TextStyle(color:_muted,fontSize:12)),
     const SizedBox(height:12),
-    if(widget.tenants.isEmpty)empty('No active tenants available for billing.'),
-    ...widget.tenants.map(_billTenantTile),
+    if(widget.tenants.where((t)=>t['billMonth']!='${DateTime.now().year}-${DateTime.now().month.toString().padLeft(2,'0')}').isEmpty)empty('All active tenants have a bill for this month.'),
+    ...widget.tenants.where((t)=>t['billMonth']!='${DateTime.now().year}-${DateTime.now().month.toString().padLeft(2,'0')}').map(_billTenantTile),
   ] else ...[
     const Text('MANUAL BILL CREATION',
       style:TextStyle(color:_muted,fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.2)),
