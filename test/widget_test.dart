@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nook/main.dart';
 
@@ -48,9 +47,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Find a place'));
     await tester.pumpAndSettle();
+    expect(find.text('FIND YOUR NEXT ADDRESS'), findsOneWidget);
     expect(find.text('Explore'), findsOneWidget);
-    expect(find.text('Rooms'), findsWidgets);
   });
-
-
 }
