@@ -337,3 +337,131 @@ Therefore:
 **Product scope decision:** NOOK is approved as one connected ecosystem covering Manage, Discover, Services and internal Admin.  
 **Development strategy:** parallel planning and independent workstreams, phased implementation and gated releases.  
 **Source of truth:** this document is the master product scope; implementation status remains determined by repository inspection and verified tests.
+
+
+## 15. Competitor research — additional approved feature candidates
+
+A comparative review of publicly described capabilities from ADDA, NoBrokerHood, MyGate and rental-management platforms identified the following gaps or features that were not explicitly specified in the earlier NOOK scope. These are selected for NOOK's rental-building, flat and hostel audience; gated-community-only capabilities remain optional extensions.
+
+### Add to the product scope
+
+1. **Partial Payments & Payment Plans**
+   - Allow owners to enable or disable part-payment per property or bill.
+   - Track amount paid, balance due, due date and allocation to bill line items.
+   - Define rules for advance allocation and prevent double counting.
+   - Do not treat a submitted payment proof as confirmed money until verified.
+
+2. **Late Fee & Grace-Period Rules**
+   - Configurable grace period, flat fee or percentage-based late charge, cap and waiver workflow.
+   - Rules must be visible to tenant before billing and must follow applicable law/contract.
+   - Every charge, waiver and override is auditable.
+
+3. **Bank Reconciliation & Payment Matching**
+   - Import bank statements/transaction files where supported and match entries to payment records.
+   - Flag unmatched, duplicate, reversed and partial transactions for human review.
+   - Do not initiate bank access or payments without a vetted provider and explicit consent.
+   - Integrate with existing Payments and Reports; do not create a second ledger.
+
+4. **Owner Statements & Scheduled Portfolio Reports**
+   - Generate monthly owner/property statements with rent due/received, expenses, deposit liabilities, occupancy, vacancy duration and net operating result.
+   - Support scheduled delivery to authorized owners/managers.
+   - Reuse Reports & Analytics and existing financial records.
+
+5. **Tenant Application & Screening Workflow**
+   - Enquiry → application → owner review → document/consent collection → decision → tenancy onboarding.
+   - Optional reference checks or third-party verification only with informed consent and lawful provider integrations.
+   - No opaque automated rejection or discriminatory scoring; owner makes the decision.
+
+6. **Digital Agreement Signing**
+   - Agreement templates, version history, signer identity/consent, signature status and signed-copy storage.
+   - Use a legally appropriate e-sign provider and validate local legal requirements before claiming legal validity.
+   - Integrate with Rental Agreement Management and Document Vault.
+
+7. **Listing Distribution / Syndication**
+   - Prepare one listing for NOOK Discover and, where partner APIs/agreements permit, selected external listing channels.
+   - Track channel status, last sync, enquiry source and duplicate leads.
+   - External distribution is integration-dependent; do not promise unsupported portals.
+
+8. **Visitor & Delivery Management (optional property mode)**
+   - Tenant-issued visitor invitations, one-time/recurring entry codes, visitor check-in/out and delivery/parcel logs.
+   - Optional guard/front-desk role with masked tenant contact details and limited access.
+   - Enable only for properties that actually have a gate/front desk; do not force this into every independent flat.
+
+9. **Parking & Key Register**
+   - Assign parking slots and record vehicle details where relevant.
+   - Track physical keys/access cards issued, returned, lost or replaced.
+   - Restrict sensitive access information to authorized owner/manager/security roles.
+
+10. **Staff Attendance & Shift Roster**
+    - Optional attendance and shift logs for guards, cleaners and property staff.
+    - Manual/QR attendance initially; biometric or device integrations only after privacy, consent and vendor review.
+    - Keep staff attendance separate from tenant attendance.
+
+11. **Vendor Contracts & Preventive Maintenance (AMC)**
+    - Vendor directory, contract/AMC dates, warranties, service-level commitments and visit history.
+    - Reminders for contract/warranty expiry and scheduled preventive maintenance.
+    - Connect vendors to Maintenance, Inventory and NOOK Services without duplicating provider profiles.
+
+12. **Purchase Requests & Purchase Orders**
+    - Staff raises purchase request → authorized manager approves by budget/threshold → purchase order issued → goods/services received → invoice/expense recorded.
+    - Role-based approval limits, attachment support and audit history.
+    - Connect to Expense Tracking and Inventory; no separate accounting ledger.
+
+13. **Amenity / Shared Facility Booking**
+    - Optional bookable resources such as common room, rooftop, laundry, guest room or parking.
+    - Availability slots, capacity, booking rules, fees/deposits, cancellation and refund status.
+    - Integrate with Calendar, Billing and Notifications; only show when owner enables facilities.
+
+14. **Polls, Surveys & Resident Feedback**
+    - Owners/managers can publish non-binding polls or surveys for a property.
+    - Anonymous mode only where suitable; eligibility and one-response rules must be clear.
+    - Formal legal/association elections are out of scope until identity, governance and legal controls are designed.
+
+15. **Accounting Export & Audit Pack**
+    - Export categorized income/expense/payment records and supporting receipts/documents to CSV/PDF and compatible accounting formats where feasible.
+    - Include date range, property scope, opening/closing balances and reconciliation exceptions.
+    - Exports must respect role permissions and be logged.
+
+### Optional later extensions — not core launch requirements
+
+- Guard/front-desk companion app or limited staff mode.
+- Gate hardware, QR/RFID, boom barriers, biometric devices and IoT sensors.
+- Prepaid smart-meter integrations.
+- Tally/other accounting integrations.
+- Advanced statutory accounting, GST/TDS and tax workflows after professional review.
+- Community classifieds and resident-to-resident marketplace (distinct from NOOK Services provider marketplace).
+
+### Prioritization
+
+**P1 — strong rental-business value**
+- Partial payments and payment plans
+- Grace-period and late-fee rules
+- Owner statements and scheduled reports
+- Digital agreement signing
+- Tenant application workflow
+- Accounting exports
+
+**P2 — scale and operational efficiency**
+- Bank reconciliation
+- Vendor contracts and preventive maintenance
+- Purchase requests/orders
+- Listing distribution
+- Parking and key register
+- Amenity booking (where relevant)
+
+**P3 — property-type dependent / later**
+- Visitor and delivery management
+- Staff attendance and shifts
+- Polls and surveys
+- Guard companion app, gate hardware and IoT integrations
+- Prepaid meter and accounting-system integrations
+
+### Competitor research sources
+
+- ADDA Rental Management: https://ind.adda.io/rental-management
+- ADDA Apartment Management: https://ind.adda.io/apartment-management-system
+- NoBrokerHood feature overview: https://www.nobrokerhood.com/solutions/nobrokerhood-features
+- MyGate Google Play listing: https://play.google.com/store/apps/details?id=com.mygate.user
+- Zoho Creator rental-management software comparison: https://www.zoho.com/creator/decode/best-rental-management-software
+
+Competitor pages describe their own products and claims; they are used as feature-discovery references, not as independent verification of quality or performance.
