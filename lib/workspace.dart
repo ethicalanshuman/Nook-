@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'residential_dashboard.dart';
 
 const _orange = Color(0xFFF07832);
@@ -17,7 +19,43 @@ class TenantJoinRequest {
 
 class NookJoinRequests {
   static final List<TenantJoinRequest> requests = [];
-  static void add(TenantJoinRequest request) => requests.add(request);
+  static const _key = 'nook_join_requests_v1';
+  static Future<void> load() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_key);
+    if (raw == null || raw.isEmpty) return;
+    try {
+      final rows = jsonDecode(raw) as List<dynamic>;
+      requests
+        ..clear()
+        ..addAll(rows.map((item) {
+          final data = Map<String, dynamic>.from(item as Map);
+          final request = TenantJoinRequest(
+            name: data['name'] ?? '', email: data['email'] ?? '',
+            phone: data['phone'] ?? '', city: data['city'] ?? '',
+            buildingCode: data['buildingCode'] ?? '');
+          request.status = data['status'] ?? 'Pending approval';
+          request.tenancy = Map<String, String>.from(
+            (data['tenancy'] as Map?)?.map((k, v) => MapEntry('$k', '$v')) ?? {});
+          return request;
+        }));
+    } catch (_) {
+      // Keep the app usable if an older local cache is malformed.
+    }
+  }
+  static Future<void> _save() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_key, jsonEncode(requests.map((r) => {
+      'name': r.name, 'email': r.email, 'phone': r.phone,
+      'city': r.city, 'buildingCode': r.buildingCode,
+      'status': r.status, 'tenancy': r.tenancy,
+    }).toList()));
+  }
+  static void add(TenantJoinRequest request) {
+    requests.add(request);
+    _save();
+  }
+  static void changed() => _save();
 }
 
 class OwnerDashboardScreen extends StatelessWidget {
@@ -48,13 +86,13 @@ class _JoiningRequestsPage extends StatelessWidget {
           const SizedBox(height: 6),
           Text(r.status, style: const TextStyle(color: _orange, fontWeight: FontWeight.w700)),
           if (r.status == 'Pending approval') Row(children: [
-            TextButton(onPressed: () { r.status = 'Rejected'; onChanged(); },
+            TextButton(onPressed: () { r.status = 'Rejected'; NookJoinRequests.changed(); onChanged(); },
               child: const Text('Reject', style: TextStyle(color: Colors.red))),
             const Spacer(),
             FilledButton(onPressed: () async {
               final details = await Navigator.push<Map<String,String>>(context,
                 MaterialPageRoute(builder: (_) => _TenantApprovalDetails(request: r)));
-              if (details != null) { r.tenancy = details; r.status = 'Active tenant'; onChanged(); }
+              if (details != null) { r.tenancy = details; r.status = 'Active tenant'; NookJoinRequests.changed(); onChanged(); }
             }, style: FilledButton.styleFrom(backgroundColor: _orange),
               child: const Text('Confirm & add details')),
           ]),
