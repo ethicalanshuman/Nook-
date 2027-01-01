@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import 'workspace.dart';
 import 'nook_wordmark.dart';
 
-void main() => runApp(const NookApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await NookJoinRequests.load();
+  runApp(const NookApp());
+}
 
 const orange = Color(0xFFF07832);
 const cream = Color(0xFFFFF8EF);
