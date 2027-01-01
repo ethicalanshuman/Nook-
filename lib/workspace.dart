@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'residential_dashboard.dart';
+import 'tenant_workspace.dart';
 
 const _orange = Color(0xFFF07832);
 const _cream = Color(0xFFFFF8EF);
@@ -268,9 +269,9 @@ class _TenantDashboardScreenState extends State<TenantDashboardScreen> {
         const SizedBox(height: 10),
         const Text('Live property listings will appear here when owners publish and verify their properties.', style: TextStyle(color: _muted, fontSize: 12)),
       ]),
-      const _SimpleSection(title: 'My bookings', subtitle: 'Your booking requests and stay details will appear here.', icon: Icons.calendar_month),
-      const _SimpleSection(title: 'Payments', subtitle: 'View rent dues, payment history and receipts.', icon: Icons.receipt_long),
-      const _SimpleSection(title: 'Profile', subtitle: 'Manage your tenant details and preferences.', icon: Icons.person),
+      const TenantWorkspaceSection(type: 'Bookings'),
+      const TenantWorkspaceSection(type: 'Payments'),
+      const TenantWorkspaceSection(type: 'Profile'),
     ];
     return Scaffold(backgroundColor: _cream, body: SafeArea(child: pages[_tab]), bottomNavigationBar: NavigationBar(backgroundColor: _ink, indicatorColor: const Color(0xFF5A4031), labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(color: states.contains(WidgetState.selected) ? const Color(0xFFFFB17B) : const Color(0xFFBDB0A4), fontWeight: FontWeight.w700, fontSize: 11)), selectedIndex: _tab, onDestinationSelected: (v) => setState(() => _tab = v), destinations: const [
       NavigationDestination(icon: Icon(Icons.search), label: 'Explore'),
