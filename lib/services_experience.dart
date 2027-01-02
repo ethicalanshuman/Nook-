@@ -40,9 +40,9 @@ class _NookServicesScreenState extends State<NookServicesScreen>{
           .order('created_at',ascending:false).limit(100);
         bookings=(b as List).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
       }
-      if(mounted)setState(()=>{_services=services,_provider=provider,_bookings=bookings,_error=null,_loading=false});
+      if(mounted)setState((){_services=services;_provider=provider;_bookings=bookings;_error=null;_loading=false;});
     }catch(_){
-      if(mounted)setState(()=>{_error='Services could not be loaded. Refresh and try again.',_loading=false});
+      if(mounted)setState((){_error='Services could not be loaded. Refresh and try again.';_loading=false;});
     }
   }
   List<Map<String,dynamic>> get _filtered=>_services.where((s){
