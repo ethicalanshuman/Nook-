@@ -74,6 +74,3 @@ void main() {
     expect(find.text('Explore'), findsOneWidget);
   });
 }
-
-
-void mainHostelWorkspaceTests() {}
