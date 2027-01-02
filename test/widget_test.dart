@@ -37,9 +37,10 @@ void main() {
     await tester.tap(find.text('I already have a place'));
     await tester.pumpAndSettle();
     expect(find.text('Tenant registration'), findsOneWidget);
-    expect(find.text('Building Joining Code'), findsOneWidget);
-    expect(find.text('Full Name'), findsOneWidget);
-    expect(find.text('Phone Number'), findsOneWidget);
+    expect(find.text('10-character building joining code'), findsOneWidget);
+    expect(find.text('Full name'), findsOneWidget);
+    expect(find.text('Mobile number'), findsOneWidget);
+    expect(find.text('Create password'), findsOneWidget);
   });
 
   testWidgets('Hostel owner has an independent room and bed workspace', (tester) async {
