@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   testWidgets('NOOK opens on the unchanged role selection screen', (tester) async {
     await tester.pumpWidget(const NookApp());
+    await tester.pumpAndSettle();
     expect(find.text('Every space. One place.'), findsOneWidget);
     expect(find.text('Owner'), findsOneWidget);
     expect(find.text('Tenant'), findsOneWidget);
@@ -14,6 +15,7 @@ void main() {
 
   testWidgets('Owner role opens registration form', (tester) async {
     await tester.pumpWidget(const NookApp());
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Owner').first);
     await tester.pumpAndSettle();
     expect(find.text('Owner Registration'), findsOneWidget);
@@ -26,6 +28,7 @@ void main() {
 
   testWidgets('Tenant can choose Discover or join an existing building', (tester) async {
     await tester.pumpWidget(const NookApp());
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Tenant').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tenant').first);
@@ -66,6 +69,7 @@ void main() {
 
   testWidgets('Tenant can open Discover without a building joining code', (tester) async {
     await tester.pumpWidget(const NookApp());
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Tenant').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tenant').first);
