@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'workspace.dart';
 import 'nook_wordmark.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Supabase.initialize(
+    url: 'https://lhnemtrwjdaobtmzbypu.supabase.co',
+    publishableKey: 'sb_publishable_NBD4XL9qKHcZ1DaUZJTnow_jiaPN706',
+  );
   await NookJoinRequests.load();
   runApp(const NookApp());
 }
