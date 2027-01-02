@@ -449,7 +449,7 @@ class _HostelOwnerDashboardState extends State<HostelOwnerDashboard> {
       title:const Text('Create monthly hostel bill'),
       content:Form(key:key,child:Column(mainAxisSize:MainAxisSize.min,children:[
         DropdownButtonFormField<String>(value:id,isExpanded:true,decoration:const InputDecoration(labelText:'Resident'),
-          items:active.map((r)=>DropdownMenuItem(value:r['id'].toString(),child:Text('${r['name']} • ${r['room']}'))).toList(),
+          items:active.map((r)=>DropdownMenuItem(value:r['id'].toString(),child:Text('${r["name"]} • ${r["room"]}'))).toList(),
           onChanged:(v){if(v!=null)ss((){
             id=v;
             final selected=active.firstWhere((r)=>r['id'].toString()==v);
@@ -515,7 +515,7 @@ class _HostelOwnerDashboardState extends State<HostelOwnerDashboard> {
     final d=await showDialog<Map<String,String>>(context:context,builder:(c)=>AlertDialog(
       title:const Text('Record payment received'),
       content:Form(key:key,child:Column(mainAxisSize:MainAxisSize.min,children:[
-        Text('Resident: ${bill['resident']} • Outstanding amount ₹${(bill['total'] as num).toStringAsFixed(2)}',
+        Text('Resident: ${bill["resident"]} • Outstanding amount ₹${(bill["total"] as num).toStringAsFixed(2)}',
           style:const TextStyle(color:_muted,fontSize:12)),
         _field(amount,'Amount received (₹)',numeric:true),
         DropdownButtonFormField<String>(value:'cash',decoration:const InputDecoration(labelText:'Payment method'),
@@ -1049,7 +1049,7 @@ class _HostelRecordsPage extends StatelessWidget {
           leading:CircleAvatar(backgroundColor:const Color(0xFFFFF0E5),
             child:Icon(kind=='complaint'?Icons.handyman_outlined:kind=='notice'?Icons.campaign_outlined:Icons.badge_outlined,color:_o)),
           title:Text(title.toString(),style:const TextStyle(color:_ink,fontWeight:FontWeight.w800)),
-          subtitle:Text('${body.toString()}${status.isEmpty?'':'\\n$status'}',
+          subtitle:Text('${body.toString()}${status.isEmpty ? "" : "\\n$status"}',
             style:const TextStyle(color:_muted,fontSize:11,height:1.5)),
           isThreeLine:true,
           trailing:kind=='complaint'?PopupMenuButton<String>(
