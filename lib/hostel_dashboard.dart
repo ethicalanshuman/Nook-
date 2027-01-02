@@ -802,6 +802,7 @@ class _HostelOwnerDashboardState extends State<HostelOwnerDashboard> {
       title:Text(_name,style:const TextStyle(fontWeight:FontWeight.w900)),
       subtitle:Text(_city.isEmpty?'City not added':_city),trailing:const Icon(Icons.edit_outlined),onTap:_profile)),
     _operation('Resident joining requests','Approve or reject resident applications',Icons.person_add_alt_1,_openJoinRequests),
+    _operation('NOOK Intelligence','Live occupancy, collection and maintenance insights',Icons.insights_outlined,()=>_utility('intelligence')),
     _operation('Staff & warden','Maintain staff contact details',Icons.badge_outlined,()=>_utility('staff')),
     _operation('Notices','Create hostel notices',Icons.campaign_outlined,()=>_utility('notice')),
     _operation('Complaints','Track maintenance issues',Icons.handyman_outlined,()=>_utility('complaint')),
