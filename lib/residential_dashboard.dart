@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'nook_subscription_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:file_picker/file_picker.dart';
 import 'nook_wordmark.dart';
@@ -212,7 +213,7 @@ class _FeaturePageState extends State<_FeaturePage>{
  @override Widget build(BuildContext context){return Scaffold(backgroundColor:_bg,appBar:AppBar(backgroundColor:_bg,title:Text(widget.title)),floatingActionButton:fab(),body:content());}
  Widget? fab(){switch(widget.title){case 'Add Property':return FloatingActionButton.extended(onPressed:addProperty,backgroundColor:_o,foregroundColor:Colors.white,label:const Text('Add property'),icon:const Icon(Icons.add));case 'Announcement':return FloatingActionButton.extended(onPressed:announcement,backgroundColor:_o,foregroundColor:Colors.white,label:const Text('Create announcement'),icon:const Icon(Icons.send));case 'Advance Payment':return FloatingActionButton.extended(onPressed:advance,backgroundColor:_o,foregroundColor:Colors.white,label:const Text('Add advance'),icon:const Icon(Icons.add));default:return null;}}
  List<Map<String,String>> records(){switch(widget.title){case 'New Tenant':return widget.requests;case 'Complaints':return widget.complaints;case 'Tenant List':return widget.tenants;case 'Advance Payment':return widget.advances;case 'Announcement':return widget.announcements;case 'Add Property':return widget.properties;case 'Recent Payments':return widget.payments;case 'Pending Rent':return widget.tenants.where((e)=>e['due']!='0').toList();default:return [];}}
- Widget content(){if(widget.title=='Make Bill')return _ResidentialBillingScreen(tenants:widget.tenants);if(widget.title=='Payment Verification')return _ResidentialPaymentReviewScreen(tenants:widget.tenants);if(widget.title=='Monthly Rent')return income();if(widget.title=='Add Property')return propertyListings();final rows=records();return ListView(padding:const EdgeInsets.all(16),children:[if(widget.title=='Announcement')const Text('Send an update to all tenants. WhatsApp delivery is not connected.',style:TextStyle(color:_muted)),if(rows.isEmpty)empty('No '+widget.title.toLowerCase()+' yet'),...rows.map(record)]);}
+ Widget content(){if(widget.title=='Make Bill')return _ResidentialBillingScreen(tenants:widget.tenants);if(widget.title=='Payment Verification')return _ResidentialPaymentReviewScreen(tenants:widget.tenants);if(widget.title=='Subscription')return NookSubscriptionScreen(properties:widget.properties,workspaceType:'residential');if(widget.title=='Monthly Rent')return income();if(widget.title=='Add Property')return propertyListings();final rows=records();return ListView(padding:const EdgeInsets.all(16),children:[if(widget.title=='Announcement')const Text('Send an update to all tenants. WhatsApp delivery is not connected.',style:TextStyle(color:_muted)),if(rows.isEmpty)empty('No '+widget.title.toLowerCase()+' yet'),...rows.map(record)]);}
  Widget propertyListings()=>ListView(padding:const EdgeInsets.all(16),children:[
   const Text('Manage your property records and prepare rental listings for the NOOK marketplace.',
     style:TextStyle(color:_muted,fontSize:12)),
