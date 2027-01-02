@@ -65,7 +65,7 @@ Deno.serve(async (req: Request) => {
     const bedCount = mode === "hostel_pg" ? Number(body.bed_count) : 0;
     if (!Number.isInteger(roomCount) || roomCount < 1 || roomCount > 100 ||
         !Number.isInteger(bedCount) || bedCount < 0 || bedCount > 1000 ||
-        (mode === "hostel_pg" && bedCount < 1)) {
+        (mode === "hostel_pg" && (bedCount < 1 || bedCount < roomCount))) {
       return json(400, { error: "Please provide valid room and bed counts" });
     }
 
