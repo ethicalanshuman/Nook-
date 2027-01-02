@@ -10,7 +10,7 @@ class NookTenantPortalScreen extends StatefulWidget {
 }
 class _NookTenantPortalScreenState extends State<NookTenantPortalScreen> {
  int _tab=0; bool _loading=true; String? _error;
- List<Map<String,dynamic>> _members=[],_bills=[],_payments=[],_issues=[],_requests=[];
+ List<Map<String,dynamic>> _members=[],_bills=[],_payments=[],_issues=[],_requests=[],_agreements=[];
  @override void initState(){super.initState();_load();}
  Future<void> _load() async {
   if(mounted)setState(()=>_loading=true);
@@ -34,6 +34,9 @@ class _NookTenantPortalScreenState extends State<NookTenantPortalScreen> {
    final rawIssues=propertyIds.isEmpty?[]:await db.from('maintenance_requests')
     .select('id,property_id,title,description,status,priority,created_at')
     .inFilter('property_id',propertyIds).order('created_at',ascending:false);
+   final rawAgreements=await db.from('rental_agreements')
+    .select('id,property_id,agreement_number,start_date,end_date,monthly_rent,security_deposit,terms,status,owner_signed_at,tenant_accepted_at,document_url,created_at')
+    .eq('tenant_id',user.id).order('created_at',ascending:false);
    final rawRequests=await db.from('property_join_requests')
     .select('id,property_id,status,requested_message,created_at')
     .eq('tenant_id',user.id).order('created_at',ascending:false);
@@ -42,6 +45,7 @@ class _NookTenantPortalScreenState extends State<NookTenantPortalScreen> {
     _payments=(rawPayments as List).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
     _issues=(rawIssues as List).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
     _requests=(rawRequests as List).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
+    _agreements=(rawAgreements as List).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
     _loading=false;_error=null;
    });
   } on PostgrestException catch(e) {
@@ -176,11 +180,12 @@ class _NookTenantPortalScreenState extends State<NookTenantPortalScreen> {
    _error!=null?Center(child:Column(mainAxisSize:MainAxisSize.min,children:[
     Text(_error!,textAlign:TextAlign.center,style:const TextStyle(color:_tMuted)),
     TextButton(onPressed:_load,child:const Text('Retry')),
-   ])):IndexedStack(index:_tab,children:[_home(),_billsPage(),_issuesPage(),_profilePage()]),
+   ])):IndexedStack(index:_tab,children:[_home(),_billsPage(),_agreementsPage(),_issuesPage(),_profilePage()]),
   bottomNavigationBar:NavigationBar(backgroundColor:Colors.white,selectedIndex:_tab,
    onDestinationSelected:(v)=>setState(()=>_tab=v),destinations:const [
     NavigationDestination(icon:Icon(Icons.home_outlined),label:'Home'),
     NavigationDestination(icon:Icon(Icons.receipt_long_outlined),label:'Bills'),
+    NavigationDestination(icon:Icon(Icons.description_outlined),label:'Agreements'),
     NavigationDestination(icon:Icon(Icons.handyman_outlined),label:'Complaints'),
     NavigationDestination(icon:Icon(Icons.person_outline),label:'Profile'),
    ]),
@@ -241,6 +246,47 @@ class _NookTenantPortalScreenState extends State<NookTenantPortalScreen> {
    ])));
   }),
  ]));
+ Widget _agreementsPage()=>RefreshIndicator(onRefresh:_load,child:ListView(padding:const EdgeInsets.all(16),children:[
+  const Text('Rental agreements',style:TextStyle(color:_tInk,fontSize:21,fontWeight:FontWeight.w900)),
+  const SizedBox(height:10),
+  if(_agreements.isEmpty)_empty('No agreements yet','Your owner will send an agreement here for review.'),
+  ..._agreements.map((a)=>Card(color:Colors.white,child:Padding(padding:const EdgeInsets.all(14),child:Column(
+   crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Row(children:[Expanded(child:Text(a['agreement_number'].toString(),style:const TextStyle(color:_tInk,fontWeight:FontWeight.w900))),_pill(a['status'].toString())]),
+    Text('Rent Rs. '+(a['monthly_rent'] as num).toStringAsFixed(0)+' • Deposit Rs. '+(a['security_deposit'] as num).toStringAsFixed(0),
+     style:const TextStyle(color:_tMuted,fontSize:11)),
+    Text(a['start_date'].toString()+' to '+(a['end_date']??'Open-ended').toString(),
+     style:const TextStyle(color:_tMuted,fontSize:10)),
+    if((a['terms']??'').toString().isNotEmpty)...[
+     const SizedBox(height:8),Text('Terms',style:const TextStyle(color:_tInk,fontWeight:FontWeight.w800,fontSize:11)),
+     Text(a['terms'].toString(),style:const TextStyle(color:_tMuted,fontSize:11,height:1.4)),
+    ],
+    if(a['status']=='pending_tenant')Align(alignment:Alignment.centerRight,child:FilledButton(
+     style:FilledButton.styleFrom(backgroundColor:_tOrange),
+     onPressed:()=>_acceptAgreement(a),child:const Text('I have reviewed and accept'))),
+    if(a['status']=='active')const Text('Accepted in NOOK. This is an in-app acknowledgement, not a certified digital signature.',
+     style:TextStyle(color:_tMuted,fontSize:10)),
+   ],
+  )))),
+ ]));
+ Future<void> _acceptAgreement(Map<String,dynamic> agreement)async{
+  final yes=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
+   title:const Text('Accept rental agreement?'),
+   content:const Text('Confirm that you have read the displayed terms and agree to record your acceptance in NOOK. This does not replace any legally required signed document.'),
+   actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Review again')),
+    FilledButton(style:FilledButton.styleFrom(backgroundColor:_tOrange),
+     onPressed:()=>Navigator.pop(c,true),child:const Text('Confirm acceptance'))],
+  ));
+  if(yes!=true)return;
+  try{
+   await Supabase.instance.client.rpc('nook_accept_rental_agreement',params:{
+    'p_agreement_id':agreement['id'],
+    'p_tenant_id':Supabase.instance.client.auth.currentUser!.id,
+   });
+   _toast('Agreement acceptance recorded.');await _load();
+  }on PostgrestException catch(e){_toast(e.message);}
+  catch(_){_toast('Agreement acceptance could not be recorded.');}
+ }
  Widget _issuesPage()=>RefreshIndicator(onRefresh:_load,child:ListView(padding:const EdgeInsets.all(16),children:[
   Row(children:[const Expanded(child:Text('Complaints & maintenance',style:TextStyle(color:_tInk,fontSize:20,fontWeight:FontWeight.w900))),
    FilledButton.icon(onPressed:_newIssue,style:FilledButton.styleFrom(backgroundColor:_tOrange),icon:const Icon(Icons.add,size:16),label:const Text('New'))]),
