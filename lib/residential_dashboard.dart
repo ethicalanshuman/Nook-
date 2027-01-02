@@ -1042,8 +1042,8 @@ class _ResidentialPaymentReviewScreenState extends State<_ResidentialPaymentRevi
     rows.add({...p,'period_start':b['period_start'],'tenant':tenant.isEmpty?'Tenant':tenant.first['name']??'Tenant',
       'unit':tenant.isEmpty?'':tenant.first['unit']??'','property':tenant.isEmpty?'':tenant.first['property']??''});
    }
-   if(mounted)setState(()=>{_submissions=rows,_error=null,_loading=false});
-  }catch(_){if(mounted)setState(()=>{_loading=false,_error='Payment evidence could not be loaded. Refresh and try again.'});}
+   if(mounted)setState((){_submissions=rows;_error=null;_loading=false;});
+  }catch(_){if(mounted)setState((){_loading=false;_error='Payment evidence could not be loaded. Refresh and try again.';});}
  }
  void _toast(String s){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));}
  Future<void> _review(Map<String,dynamic> p,String decision)async{
