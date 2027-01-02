@@ -1,16 +1,5 @@
 -- NOOK tenant join requests and atomic owner approval.
-do $
-begin
-  if not exists (
-    select 1 from pg_constraint
-    where conrelid = 'public.units'::regclass
-      and conname = 'units_property_id_id_key'
-  ) then
-    alter table public.units
-      add constraint units_property_id_id_key unique (property_id, id);
-  end if;
-end
-$;
+alter table public.units add constraint units_property_id_id_key unique (property_id, id);
 
 create table if not exists public.property_join_requests (
   id uuid primary key default gen_random_uuid(),
