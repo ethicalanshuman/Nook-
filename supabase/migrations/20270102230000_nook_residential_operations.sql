@@ -83,8 +83,8 @@ drop policy if exists rental_agreements_owner_insert on public.rental_agreements
 create policy rental_agreements_owner_insert on public.rental_agreements
  for insert to authenticated with check(
   owner_id=(select auth.uid()) and private.nook_owns_property(property_id)
-  and exists(select 1 from public.memberships m where m.id=membership_id
-   and m.property_id=property_id and m.user_id=tenant_id)
+  and exists(select 1 from public.memberships m where m.id=rental_agreements.membership_id
+   and m.property_id=rental_agreements.property_id and m.user_id=rental_agreements.tenant_id)
  );
 drop policy if exists rental_agreements_owner_update on public.rental_agreements;
 create policy rental_agreements_owner_update on public.rental_agreements
@@ -100,8 +100,8 @@ drop policy if exists deposit_transactions_owner_insert on public.deposit_transa
 create policy deposit_transactions_owner_insert on public.deposit_transactions
  for insert to authenticated with check(
   owner_id=(select auth.uid()) and private.nook_owns_property(property_id)
-  and exists(select 1 from public.memberships m where m.id=membership_id
-   and m.property_id=property_id and m.user_id=tenant_id)
+  and exists(select 1 from public.memberships m where m.id=deposit_transactions.membership_id
+   and m.property_id=deposit_transactions.property_id and m.user_id=deposit_transactions.tenant_id)
  );
 
 drop policy if exists property_expenses_owner_access on public.property_expenses;
