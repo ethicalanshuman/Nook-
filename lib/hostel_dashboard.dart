@@ -134,8 +134,9 @@ class _HostelOwnerDashboardState extends State<HostelOwnerDashboard> {
       ])));
     if(status==null)return;
     if(status=='Checkout'){
-      final resident=residents.where((r)=>r['id']==bed['residentId']).firstOrNull;
-      if(resident!=null){resident['status']='Checked out';resident['checkedOutAt']=DateTime.now().toIso8601String();}
+      for(final resident in residents.where((r)=>r['id']==bed['residentId'])){
+        resident['status']='Checked out';resident['checkedOutAt']=DateTime.now().toIso8601String();
+      }
       bed['status']='Vacant';bed['residentId']='';
     }else{bed['status']=status;if(status=='Vacant')bed['residentId']='';}
     _changed();
