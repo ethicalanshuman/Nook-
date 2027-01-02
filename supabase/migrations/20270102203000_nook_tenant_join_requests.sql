@@ -1,6 +1,4 @@
 -- NOOK tenant join requests and atomic owner approval.
-alter table public.units add constraint units_property_id_id_key unique (property_id, id);
-
 create table if not exists public.property_join_requests (
   id uuid primary key default gen_random_uuid(),
   property_id uuid not null references public.properties(id) on delete cascade,
