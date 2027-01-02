@@ -179,11 +179,16 @@ create policy hostel_settings_select_related on public.hostel_settings
 for select to authenticated
 using (public.nook_owns_property(property_id) or public.nook_is_property_member(property_id));
 
-drop policy if exists hostel_settings_owner_write on public.hostel_settings;
-create policy hostel_settings_owner_write on public.hostel_settings
-for all to authenticated
-using (public.nook_owns_property(property_id))
+drop policy if exists hostel_settings_owner_insert on public.hostel_settings;
+create policy hostel_settings_owner_insert on public.hostel_settings
+for insert to authenticated with check (public.nook_owns_property(property_id));
+drop policy if exists hostel_settings_owner_update on public.hostel_settings;
+create policy hostel_settings_owner_update on public.hostel_settings
+for update to authenticated using (public.nook_owns_property(property_id))
 with check (public.nook_owns_property(property_id));
+drop policy if exists hostel_settings_owner_delete on public.hostel_settings;
+create policy hostel_settings_owner_delete on public.hostel_settings
+for delete to authenticated using (public.nook_owns_property(property_id));
 
 drop policy if exists hostel_beds_select_related on public.hostel_beds;
 create policy hostel_beds_select_related on public.hostel_beds
@@ -199,22 +204,32 @@ using (
   )
 );
 
-drop policy if exists hostel_beds_owner_write on public.hostel_beds;
-create policy hostel_beds_owner_write on public.hostel_beds
-for all to authenticated
-using (public.nook_owns_property(property_id))
+drop policy if exists hostel_beds_owner_insert on public.hostel_beds;
+create policy hostel_beds_owner_insert on public.hostel_beds
+for insert to authenticated with check (public.nook_owns_property(property_id));
+drop policy if exists hostel_beds_owner_update on public.hostel_beds;
+create policy hostel_beds_owner_update on public.hostel_beds
+for update to authenticated using (public.nook_owns_property(property_id))
 with check (public.nook_owns_property(property_id));
+drop policy if exists hostel_beds_owner_delete on public.hostel_beds;
+create policy hostel_beds_owner_delete on public.hostel_beds
+for delete to authenticated using (public.nook_owns_property(property_id));
 
 drop policy if exists hostel_mess_plans_select_related on public.hostel_mess_plans;
 create policy hostel_mess_plans_select_related on public.hostel_mess_plans
 for select to authenticated
 using (public.nook_owns_property(property_id) or public.nook_is_property_member(property_id));
 
-drop policy if exists hostel_mess_plans_owner_write on public.hostel_mess_plans;
-create policy hostel_mess_plans_owner_write on public.hostel_mess_plans
-for all to authenticated
-using (public.nook_owns_property(property_id))
+drop policy if exists hostel_mess_plans_owner_insert on public.hostel_mess_plans;
+create policy hostel_mess_plans_owner_insert on public.hostel_mess_plans
+for insert to authenticated with check (public.nook_owns_property(property_id));
+drop policy if exists hostel_mess_plans_owner_update on public.hostel_mess_plans;
+create policy hostel_mess_plans_owner_update on public.hostel_mess_plans
+for update to authenticated using (public.nook_owns_property(property_id))
 with check (public.nook_owns_property(property_id));
+drop policy if exists hostel_mess_plans_owner_delete on public.hostel_mess_plans;
+create policy hostel_mess_plans_owner_delete on public.hostel_mess_plans
+for delete to authenticated using (public.nook_owns_property(property_id));
 
 drop policy if exists hostel_meal_assignments_select_related on public.hostel_meal_plan_assignments;
 create policy hostel_meal_assignments_select_related on public.hostel_meal_plan_assignments
@@ -222,17 +237,22 @@ for select to authenticated
 using (
   exists (
     select 1 from public.memberships m
-    where m.id = membership_id
-      and m.property_id = property_id
+    where m.id = hostel_meal_plan_assignments.membership_id
+      and m.property_id = hostel_meal_plan_assignments.property_id
       and (m.user_id = (select auth.uid()) or public.nook_owns_property(m.property_id))
   )
 );
 
-drop policy if exists hostel_meal_assignments_owner_write on public.hostel_meal_plan_assignments;
-create policy hostel_meal_assignments_owner_write on public.hostel_meal_plan_assignments
-for all to authenticated
-using (public.nook_owns_property(property_id))
+drop policy if exists hostel_meal_assignments_owner_insert on public.hostel_meal_plan_assignments;
+create policy hostel_meal_assignments_owner_insert on public.hostel_meal_plan_assignments
+for insert to authenticated with check (public.nook_owns_property(property_id));
+drop policy if exists hostel_meal_assignments_owner_update on public.hostel_meal_plan_assignments;
+create policy hostel_meal_assignments_owner_update on public.hostel_meal_plan_assignments
+for update to authenticated using (public.nook_owns_property(property_id))
 with check (public.nook_owns_property(property_id));
+drop policy if exists hostel_meal_assignments_owner_delete on public.hostel_meal_plan_assignments;
+create policy hostel_meal_assignments_owner_delete on public.hostel_meal_plan_assignments
+for delete to authenticated using (public.nook_owns_property(property_id));
 
 drop policy if exists bill_line_items_select_related on public.bill_line_items;
 create policy bill_line_items_select_related on public.bill_line_items
@@ -247,24 +267,30 @@ using (
   )
 );
 
-drop policy if exists bill_line_items_owner_write on public.bill_line_items;
-create policy bill_line_items_owner_write on public.bill_line_items
-for all to authenticated
-using (
-  exists (
-    select 1 from public.bills b
+drop policy if exists bill_line_items_owner_insert on public.bill_line_items;
+create policy bill_line_items_owner_insert on public.bill_line_items
+for insert to authenticated with check (
+  exists (select 1 from public.bills b
     join public.memberships m on m.id = b.membership_id
-    where b.id = bill_line_items.bill_id
-      and public.nook_owns_property(m.property_id)
-  )
-)
-with check (
-  exists (
-    select 1 from public.bills b
+    where b.id = bill_line_items.bill_id and public.nook_owns_property(m.property_id))
+);
+drop policy if exists bill_line_items_owner_update on public.bill_line_items;
+create policy bill_line_items_owner_update on public.bill_line_items
+for update to authenticated using (
+  exists (select 1 from public.bills b
     join public.memberships m on m.id = b.membership_id
-    where b.id = bill_line_items.bill_id
-      and public.nook_owns_property(m.property_id)
-  )
+    where b.id = bill_line_items.bill_id and public.nook_owns_property(m.property_id))
+) with check (
+  exists (select 1 from public.bills b
+    join public.memberships m on m.id = b.membership_id
+    where b.id = bill_line_items.bill_id and public.nook_owns_property(m.property_id))
+);
+drop policy if exists bill_line_items_owner_delete on public.bill_line_items;
+create policy bill_line_items_owner_delete on public.bill_line_items
+for delete to authenticated using (
+  exists (select 1 from public.bills b
+    join public.memberships m on m.id = b.membership_id
+    where b.id = bill_line_items.bill_id and public.nook_owns_property(m.property_id))
 );
 
 drop policy if exists property_staff_select_related on public.property_staff;
@@ -272,11 +298,16 @@ create policy property_staff_select_related on public.property_staff
 for select to authenticated
 using (public.nook_owns_property(property_id) or account_user_id = (select auth.uid()));
 
-drop policy if exists property_staff_owner_write on public.property_staff;
-create policy property_staff_owner_write on public.property_staff
-for all to authenticated
-using (public.nook_owns_property(property_id))
+drop policy if exists property_staff_owner_insert on public.property_staff;
+create policy property_staff_owner_insert on public.property_staff
+for insert to authenticated with check (public.nook_owns_property(property_id));
+drop policy if exists property_staff_owner_update on public.property_staff;
+create policy property_staff_owner_update on public.property_staff
+for update to authenticated using (public.nook_owns_property(property_id))
 with check (public.nook_owns_property(property_id));
+drop policy if exists property_staff_owner_delete on public.property_staff;
+create policy property_staff_owner_delete on public.property_staff
+for delete to authenticated using (public.nook_owns_property(property_id));
 
 drop policy if exists hostel_notices_select_related on public.hostel_notices;
 create policy hostel_notices_select_related on public.hostel_notices
@@ -300,11 +331,18 @@ using (
   )
 );
 
-drop policy if exists hostel_notices_owner_write on public.hostel_notices;
-create policy hostel_notices_owner_write on public.hostel_notices
-for all to authenticated
+drop policy if exists hostel_notices_owner_insert on public.hostel_notices;
+create policy hostel_notices_owner_insert on public.hostel_notices
+for insert to authenticated
+with check (created_by = (select auth.uid()) and public.nook_owns_property(property_id));
+drop policy if exists hostel_notices_owner_update on public.hostel_notices;
+create policy hostel_notices_owner_update on public.hostel_notices
+for update to authenticated
 using (public.nook_owns_property(property_id))
 with check (created_by = (select auth.uid()) and public.nook_owns_property(property_id));
+drop policy if exists hostel_notices_owner_delete on public.hostel_notices;
+create policy hostel_notices_owner_delete on public.hostel_notices
+for delete to authenticated using (public.nook_owns_property(property_id));
 
 -- Tighten Data API privileges. RLS remains the row-level authorization boundary.
 revoke all on table
