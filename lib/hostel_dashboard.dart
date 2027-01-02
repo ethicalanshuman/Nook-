@@ -276,15 +276,58 @@ class _HostelOwnerDashboardState extends State<HostelOwnerDashboard> {
   }
 
   Future<void> _addRoom() async {
+    if(_propertyId.isEmpty){_msg('Set up your hostel property first.');await _createHostel();return;}
     final d=await _formDialog('Create room',['Room / room number','Floor','Number of beds','Monthly fee per bed (₹)']);
     if(d==null)return;
     final count=int.tryParse(d['2']!)??0, rent=double.tryParse(d['3']!)??-1;
-    if(count<1||count>50||rent<0){_msg('Enter a valid bed count and monthly fee.');return;}
-    rooms.add({'id':DateTime.now().microsecondsSinceEpoch.toString(),'name':d['0'],
-      'floor':d['1'],'rent':rent,'beds':List.generate(count,(i)=>{'label':'Bed ${i+1}','status':'Vacant','residentId':''})});
-    _changed();
+    if(d['0']!.trim().isEmpty||d['1']!.trim().isEmpty||count<1||count>50||rent<0){
+      _msg('Enter a room number, floor, valid bed count and fee.');return;
+    }
+    try{
+      final client=Supabase.instance.client;
+      final floorName=d['1']!.trim();
+      final floorRows=await client.from('units').select('id')
+        .eq('property_id',_propertyId).eq('unit_type','floor')
+        .eq('label',floorName).limit(1);
+      String? floorId;
+      if((floorRows as List).isNotEmpty)floorId=(floorRows.first as Map)['id'].toString();
+      if(floorId==null){
+        final floor=await client.from('units').insert({
+          'property_id':_propertyId,'label':floorName,'unit_type':'floor',
+          'capacity':count,'base_rent':0,'is_active':true,
+        }).select('id').single();
+        floorId=floor['id'].toString();
+      }
+      final room=await client.from('units').insert({
+        'property_id':_propertyId,'parent_unit_id':floorId,
+        'label':d['0']!.trim(),'unit_type':'room','capacity':count,
+        'base_rent':rent,'is_active':true,
+      }).select('id').single();
+      final roomId=room['id'].toString();
+      try{
+        await client.from('hostel_beds').insert(List.generate(count,(i)=>{
+          'property_id':_propertyId,'room_unit_id':roomId,
+          'label':'Bed ${i+1}','status':'vacant','monthly_fee':rent,
+        }));
+      }catch(error){
+        await client.from('units').delete().eq('id',roomId);
+        rethrow;
+      }
+      await _syncHostelFromCloud();
+      _changed();
+      _msg('Room and ${count} vacant beds saved.');
+    }on PostgrestException catch(error){
+      _msg('Room could not be saved: ${error.message}');
+    }catch(_){
+      _msg('Room setup could not be completed. Please try again.');
+    }
   }
   Future<void> _addResident() async {
+    if(_propertyId.isNotEmpty){
+      _msg('Residents must create an account with the hostel joining code, then you can approve and allocate a bed from Resident joining requests.');
+      await _openJoinRequests();
+      return;
+    }
     if(_vacant==0){_msg('Add a vacant bed before admitting a resident.');return;}
     final options=<String,Map<String,dynamic>>{};
     for(final r in rooms){for(final b in (r['beds'] as List)){
@@ -322,6 +365,18 @@ class _HostelOwnerDashboardState extends State<HostelOwnerDashboard> {
       actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancel')),
         FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Confirm'))]));
     if(ok!=true)return;
+    if(_propertyId.isNotEmpty){
+      try{
+        await Supabase.instance.client.rpc('nook_checkout_hostel_membership',params:{
+          'p_membership_id':r['id'],'p_owner_id':Supabase.instance.client.auth.currentUser!.id,
+        });
+        await _syncHostelFromCloud();_changed();
+        _msg('Resident checked out and bed marked vacant.');
+      }on PostgrestException catch(error){
+        _msg('Check-out failed: ${error.message}');
+      }catch(_){_msg('Check-out could not be completed.');}
+      return;
+    }
     r['status']='Checked out';r['checkedOutAt']=DateTime.now().toIso8601String();
     for(final room in rooms){for(final b in (room['beds'] as List)){
       if(b['residentId']==r['id']){b['status']='Vacant';b['residentId']='';}
@@ -332,11 +387,29 @@ class _HostelOwnerDashboardState extends State<HostelOwnerDashboard> {
     final status=await showModalBottomSheet<String>(context:context,showDragHandle:true,builder:(c)=>SafeArea(
       child:Column(mainAxisSize:MainAxisSize.min,children:[
         ListTile(title:Text('${room['name']} • ${bed['label']}'),subtitle:Text('${bed['status']}')),
-        for(final s in ['Vacant','Reserved','Under Maintenance'])
+        for(final s in (bed['status']=='Occupied'?['Reserved','Under Maintenance']:['Vacant','Reserved','Under Maintenance']))
           ListTile(title:Text('Set ${s}'),leading:const Icon(Icons.bed_outlined,color:_o),onTap:()=>Navigator.pop(c,s)),
         if(bed['status']=='Occupied')ListTile(title:const Text('Check out resident'),leading:const Icon(Icons.logout,color:Colors.red),onTap:()=>Navigator.pop(c,'Checkout')),
       ])));
     if(status==null)return;
+    if(_propertyId.isNotEmpty){
+      if(status=='Checkout'){
+        Map<String,dynamic>? resident;
+        for(final candidate in residents){if(candidate['id']==bed['residentId']){resident=candidate;break;}}
+        if(resident==null){_msg('Resident record not found. Refresh and try again.');return;}
+        await _checkout(resident);
+        return;
+      }
+      try{
+        final dbStatus=status=='Vacant'?'vacant':status=='Reserved'?'reserved':'under_maintenance';
+        await Supabase.instance.client.from('hostel_beds').update({
+          'status':dbStatus,'updated_at':DateTime.now().toIso8601String(),
+        }).eq('id',bed['id']).eq('property_id',_propertyId);
+        await _syncHostelFromCloud();_changed();
+      }on PostgrestException catch(error){_msg('Bed status could not be updated: ${error.message}');}
+      catch(_){_msg('Bed status could not be updated.');}
+      return;
+    }
     if(status=='Checkout'){
       for(final resident in residents.where((r)=>r['id']==bed['residentId'])){
         resident['status']='Checked out';resident['checkedOutAt']=DateTime.now().toIso8601String();
