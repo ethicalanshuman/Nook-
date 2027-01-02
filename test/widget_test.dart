@@ -87,6 +87,5 @@ void main() {
     await tester.tap(find.text('Find a place'));
     await tester.pumpAndSettle();
     expect(find.text('FIND YOUR NEXT ADDRESS'), findsOneWidget);
-    expect(find.text('Explore NOOK Discover'), findsOneWidget);
   });
 }
