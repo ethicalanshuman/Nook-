@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'workspace.dart';
 import 'nook_wordmark.dart';
+import 'design_system/nook_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,12 +29,7 @@ class NookApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     title: 'NOOK',
     debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      useMaterial3: true,
-      scaffoldBackgroundColor: cream,
-      fontFamily: 'Roboto',
-      colorScheme: ColorScheme.fromSeed(seedColor: orange),
-    ),
+    theme: NookTheme.light,
     home: const RoleSelectionScreen(),
   );
 }
