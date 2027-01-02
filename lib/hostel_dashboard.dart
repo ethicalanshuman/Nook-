@@ -38,11 +38,129 @@ class _HostelOwnerDashboardState extends State<HostelOwnerDashboard> {
         _restore(notices,d['notices']); _restore(staff,d['staff']);
       }
     } catch (_) {}
+    try{await _syncHostelFromCloud();}catch(_){/* Keep last locally saved records if cloud is unavailable. */}
     if(mounted)setState(()=>_loading=false);
   }
   void _restore(List<Map<String,dynamic>> target,dynamic data){
     if(data is List)target.addAll(data.whereType<Map>().map((x)=>Map<String,dynamic>.from(x)));
   }
+  Future<void> _syncHostelFromCloud() async {
+    final client=Supabase.instance.client;
+    final user=client.auth.currentUser;
+    if(user==null)return;
+    final rows=await client.from('properties').select('id,name,address')
+      .eq('owner_id',user.id).eq('mode','hostel_pg')
+      .order('created_at',ascending:false).limit(1);
+    if((rows as List).isEmpty)return;
+    final property=Map<String,dynamic>.from(rows.first as Map);
+    final address=Map<String,dynamic>.from(property['address'] as Map? ?? {});
+    _propertyId=property['id'].toString();
+    _name=property['name']?.toString()??_name;
+    _city=address['city']?.toString()??_city;
+    rooms.clear();residents.clear();fees.clear();complaints.clear();notices.clear();staff.clear();
+
+    final unitRows=await client.from('units').select('id,label,capacity,base_rent')
+      .eq('property_id',_propertyId).eq('is_active',true).order('created_at');
+    for(final raw in unitRows as List){
+      final unit=Map<String,dynamic>.from(raw as Map);
+      final bedRows=await client.from('hostel_beds')
+        .select('id,label,status,monthly_fee')
+        .eq('room_unit_id',unit['id']).eq('is_active',true).order('created_at');
+      rooms.add({
+        'id':unit['id'],'name':unit['label'],'floor':'Floor not set',
+        'rent':(unit['base_rent'] as num).toDouble(),
+        'beds':(bedRows as List).map((rawBed){
+          final bed=Map<String,dynamic>.from(rawBed as Map);
+          return {
+            'id':bed['id'],'label':bed['label'],
+            'status':bed['status']=='occupied'?'Occupied':
+              bed['status']=='reserved'?'Reserved':
+              bed['status']=='under_maintenance'?'Under Maintenance':'Vacant',
+            'residentId':'',
+          };
+        }).toList(),
+      });
+    }
+
+    final memberRows=await client.from('memberships')
+      .select('id,unit_id,user_id,bed_id,status,rent_amount,security_deposit,start_date,profiles(display_name,email,phone),units(label)')
+      .eq('property_id',_propertyId).eq('status','active').order('created_at',ascending:false);
+    final members=(memberRows as List).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
+    final memberIds=members.map((m)=>m['id'].toString()).toList();
+    for(final m in members){
+      final profile=Map<String,dynamic>.from(m['profiles'] as Map? ?? {});
+      final unit=Map<String,dynamic>.from(m['units'] as Map? ?? {});
+      residents.add({
+        'id':m['id'].toString(),'userId':m['user_id'].toString(),
+        'name':profile['display_name']?.toString()??'Resident',
+        'phone':profile['phone']?.toString()??'','email':profile['email']?.toString()??'',
+        'room':unit['label']?.toString()??'','bedId':m['bed_id']?.toString()??'',
+        'bed':'','deposit':(m['security_deposit'] as num).toDouble(),
+        'rent':(m['rent_amount'] as num).toDouble(),'status':'Active',
+      });
+      if(m['bed_id']!=null){
+        for(final room in rooms){
+          for(final bed in (room['beds'] as List)){
+            if(bed['id'].toString()==m['bed_id'].toString()){
+              bed['status']='Occupied';bed['residentId']=m['id'].toString();
+              residents.last['bed']=bed['label'];
+            }
+          }
+        }
+      }
+    }
+
+    if(memberIds.isNotEmpty){
+      final billRows=await client.from('bills')
+        .select('id,membership_id,period_start,rent_amount,utility_amount,fees_amount,total_amount,status,created_at')
+        .inFilter('membership_id',memberIds).order('created_at',ascending:false);
+      for(final raw in billRows as List){
+        final bill=Map<String,dynamic>.from(raw as Map);
+        final resident=members.where((m)=>m['id'].toString()==bill['membership_id'].toString()).firstOrNull;
+        if(resident==null)continue;
+        final profile=Map<String,dynamic>.from(resident['profiles'] as Map? ?? {});
+        fees.add({
+          'id':bill['id'].toString(),'residentId':bill['membership_id'].toString(),
+          'resident':profile['display_name']?.toString()??'Resident',
+          'unit':(resident['units'] as Map?)?['label']?.toString()??'',
+          'month':bill['period_start'].toString().substring(0,7),
+          'hostel':(bill['rent_amount'] as num).toDouble(),
+          'electricity':(bill['utility_amount'] as num).toDouble(),
+          'mess':(bill['fees_amount'] as num).toDouble(),
+          'total':(bill['total_amount'] as num).toDouble(),
+          'status':bill['status']=='paid'?'Paid':'Pending',
+        });
+      }
+    }
+
+    final issues=await client.from('maintenance_requests')
+      .select('id,title,description,status,priority,created_at')
+      .eq('property_id',_propertyId).order('created_at',ascending:false);
+    for(final raw in issues as List){
+      final issue=Map<String,dynamic>.from(raw as Map);
+      complaints.add({'id':issue['id'].toString(),'title':issue['title'].toString(),
+        'description':issue['description'].toString(),'status':issue['status'].toString()});
+    }
+    final noticeRows=await client.from('hostel_notices')
+      .select('id,title,body,status,created_at')
+      .eq('property_id',_propertyId).order('created_at',ascending:false);
+    for(final raw in noticeRows as List){
+      final n=Map<String,dynamic>.from(raw as Map);
+      notices.add({'id':n['id'].toString(),'title':n['title'].toString(),
+        'description':n['body'].toString(),'status':n['status'].toString()});
+    }
+    final staffRows=await client.from('property_staff')
+      .select('id,display_name,job_title,phone,status')
+      .eq('property_id',_propertyId).order('created_at',ascending:false);
+    for(final raw in staffRows as List){
+      final person=Map<String,dynamic>.from(raw as Map);
+      staff.add({'id':person['id'].toString(),'name':person['display_name'].toString(),
+        'role':person['job_title'].toString(),'phone':person['phone']?.toString()??'',
+        'status':person['status'].toString()});
+    }
+    await _save();
+  }
+
   Future<void> _save() async {
     final p=await SharedPreferences.getInstance();
     await p.setString(_key,jsonEncode({'name':_name,'city':_city,'propertyId':_propertyId,'rooms':rooms,
