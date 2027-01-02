@@ -556,13 +556,55 @@ class _HostelOwnerDashboardState extends State<HostelOwnerDashboard> {
   }
 
   Future<void> _utility(String kind) async {
+    if(_propertyId.isEmpty){_msg('Create your hostel property first.');await _createHostel();return;}
     final records=switch(kind){'complaint'=>complaints,'notice'=>notices,_=>staff};
+    await Navigator.push(context,MaterialPageRoute(builder:(_)=>_HostelRecordsPage(
+      kind:kind,records:records,
+      onAdd:()=>_addUtilityRecord(kind),
+      onStatusChanged:(record,status)=>_updateComplaintStatus(record,status),
+    )));
+  }
+
+  Future<void> _addUtilityRecord(String kind) async {
     final labels=switch(kind){'complaint'=>['Issue title','Description'], 'notice'=>['Notice title','Notice details'],_=>['Staff name','Role / designation','Phone number']};
     final d=await _formDialog(switch(kind){'complaint'=>'New complaint','notice'=>'New notice',_=>'Add staff'},labels);
     if(d==null)return;
-    records.insert(0,{'title':d['0'],'description':d['1'],'name':d['0'],'role':d['1'],
-      'phone':d['2']??'','status':'Open','createdAt':DateTime.now().toIso8601String()});
-    _changed();
+    try{
+      final db=Supabase.instance.client;
+      if(kind=='complaint'){
+        await db.from('maintenance_requests').insert({
+          'property_id':_propertyId,'raised_by':db.auth.currentUser!.id,
+          'title':d['0'],'description':d['1'],'priority':'normal','status':'open',
+        });
+      }else if(kind=='notice'){
+        await db.from('hostel_notices').insert({
+          'property_id':_propertyId,'created_by':db.auth.currentUser!.id,
+          'title':d['0'],'body':d['1'],'audience':'residents','status':'published',
+        });
+      }else{
+        await db.from('property_staff').insert({
+          'property_id':_propertyId,'display_name':d['0'],
+          'job_title':d['1'],'phone':d['2'],'status':'active',
+        });
+      }
+      await _syncHostelFromCloud();_changed();
+      _msg(kind=='complaint'?'Complaint saved.':'Record saved.');
+    }on PostgrestException catch(error){
+      _msg('Record could not be saved: ${error.message}');
+    }catch(_){_msg('Record could not be saved. Please try again.');}
+  }
+
+  Future<void> _updateComplaintStatus(Map<String,dynamic> record,String value) async {
+    if(record['id']==null)return;
+    final status=value=='In Progress'?'in_progress':value.toLowerCase();
+    try{
+      await Supabase.instance.client.from('maintenance_requests').update({
+        'status':status,'updated_at':DateTime.now().toIso8601String(),
+      }).eq('id',record['id']).eq('property_id',_propertyId);
+      await _syncHostelFromCloud();_changed();
+    }on PostgrestException catch(error){
+      _msg('Status could not be updated: ${error.message}');
+    }catch(_){_msg('Status could not be updated.');}
   }
 
   @override Widget build(BuildContext context){
@@ -618,7 +660,7 @@ class _HostelOwnerDashboardState extends State<HostelOwnerDashboard> {
     _operation('Notices','Share updates with hostel residents',Icons.campaign_outlined,()=>_utility('notice')),
     _operation('Staff & warden','Maintain the hostel team directory',Icons.badge_outlined,()=>_utility('staff')),
     _operation('Occupancy report','Room-wise bed availability',Icons.analytics_outlined,()=>setState(()=>_tab=1)),
-    const SizedBox(height:12),const Text('Preview workspace • records are saved on this device',
+    const SizedBox(height:12),const Text('Hostel property, rooms, beds and billing are linked to NOOK cloud data',
       textAlign:TextAlign.center,style:TextStyle(color:_muted,fontSize:10)),
   ]);
   Widget _metric(String title,String value,IconData icon)=>SizedBox(width:(MediaQuery.sizeOf(context).width-46)/2,
@@ -699,7 +741,7 @@ class _HostelOwnerDashboardState extends State<HostelOwnerDashboard> {
         onPressed:()=>_markPaid(f),icon:const Icon(Icons.check_circle_outline),label:const Text('Mark received'),
         style:TextButton.styleFrom(foregroundColor:_o))),
     ])))),
-    const SizedBox(height:8),const Text('Preview ledger only — not a verified payment statement.',style:TextStyle(color:_muted,fontSize:10)),
+    const SizedBox(height:8),const Text('Manual receipt entries require confirmation by the owner; payment gateway is not connected.',style:TextStyle(color:_muted,fontSize:10)),
   ]);
   Widget _feeLine(String label,dynamic amount)=>Padding(padding:const EdgeInsets.only(top:5),
     child:Row(children:[Expanded(child:Text(label,style:const TextStyle(color:_muted,fontSize:12))),
@@ -711,7 +753,6 @@ class _HostelOwnerDashboardState extends State<HostelOwnerDashboard> {
       leading:const CircleAvatar(backgroundColor:Color(0xFFFFF0E5),child:Icon(Icons.apartment,color:_o)),
       title:Text(_name,style:const TextStyle(fontWeight:FontWeight.w900)),
       subtitle:Text(_city.isEmpty?'City not added':_city),trailing:const Icon(Icons.edit_outlined),onTap:_profile)),
-    _operation('Resident joining requests','Review code-based resident applications',Icons.person_add_alt_1,_openJoinRequests),
     _operation('Resident joining requests','Approve or reject resident applications',Icons.person_add_alt_1,_openJoinRequests),
     _operation('Staff & warden','Maintain staff contact details',Icons.badge_outlined,()=>_utility('staff')),
     _operation('Notices','Create hostel notices',Icons.campaign_outlined,()=>_utility('notice')),
@@ -941,5 +982,52 @@ class _HostelJoinRequestsPageState extends State<_HostelJoinRequestsPage> {
     child:Text(value.toUpperCase(),style:TextStyle(
       color:value=='approved'?const Color(0xFF287A55):value=='rejected'?Colors.red:_o,
       fontSize:9,fontWeight:FontWeight.w900)),
+  );
+}
+
+class _HostelRecordsPage extends StatelessWidget {
+  final String kind;
+  final List<Map<String,dynamic>> records;
+  final Future<void> Function() onAdd;
+  final Future<void> Function(Map<String,dynamic>,String) onStatusChanged;
+  const _HostelRecordsPage({
+    required this.kind,required this.records,required this.onAdd,required this.onStatusChanged,
+  });
+  String get _title=>kind=='complaint'?'Complaints & maintenance':kind=='notice'?'Notices':'Staff & warden';
+  String get _subtitle=>kind=='complaint'?'Resident issues and maintenance status':
+    kind=='notice'?'Updates shared with residents':'Hostel team contact directory';
+  @override Widget build(BuildContext context)=>Scaffold(
+    backgroundColor:_bg,
+    appBar:AppBar(backgroundColor:_bg,title:Text(_title)),
+    floatingActionButton:FloatingActionButton.extended(
+      onPressed:onAdd,backgroundColor:_o,foregroundColor:Colors.white,
+      icon:const Icon(Icons.add),label:Text(kind=='complaint'?'New issue':kind=='notice'?'New notice':'Add staff')),
+    body:ListView(padding:const EdgeInsets.fromLTRB(16,10,16,90),children:[
+      Text(_subtitle,style:const TextStyle(color:_muted,fontSize:12)),
+      const SizedBox(height:14),
+      if(records.isEmpty)const Padding(padding:EdgeInsets.all(26),
+        child:Text('No records yet.',textAlign:TextAlign.center,style:TextStyle(color:_muted))),
+      ...records.map((r){
+        final title=r['title']??r['name']??'Record';
+        final body=r['description']??r['role']??r['phone']??'';
+        final status=r['status']?.toString()??'';
+        return Card(color:Colors.white,child:ListTile(
+          leading:CircleAvatar(backgroundColor:const Color(0xFFFFF0E5),
+            child:Icon(kind=='complaint'?Icons.handyman_outlined:kind=='notice'?Icons.campaign_outlined:Icons.badge_outlined,color:_o)),
+          title:Text(title.toString(),style:const TextStyle(color:_ink,fontWeight:FontWeight.w800)),
+          subtitle:Text('\${body.toString()}\${status.isEmpty?'':'\\n$status'}',
+            style:const TextStyle(color:_muted,fontSize:11,height:1.5)),
+          isThreeLine:true,
+          trailing:kind=='complaint'?PopupMenuButton<String>(
+            onSelected:(v)=>onStatusChanged(r,v),
+            itemBuilder:(_)=>const [
+              PopupMenuItem(value:'Open',child:Text('Open')),
+              PopupMenuItem(value:'In Progress',child:Text('In progress')),
+              PopupMenuItem(value:'Resolved',child:Text('Resolved')),
+            ],
+          ):null,
+        ));
+      }),
+    ]),
   );
 }
