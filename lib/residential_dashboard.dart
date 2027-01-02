@@ -87,7 +87,7 @@ class _ResidentialOwnerDashboardState extends State<ResidentialOwnerDashboard>{
     final due=personalBills.where((b)=>['issued','partially_paid','overdue'].contains(b['status']))
       .fold<double>(0,(sum,b)=>sum+(b['total_amount'] as num).toDouble());
     tenants.add({
-      'id':id,'userId':m['user_id'].toString(),
+      'id':id,'userId':m['user_id'].toString(),'startDate':m['start_date']?.toString()??'',
       'name':profile['display_name']?.toString()??'Tenant',
       'email':profile['email']?.toString()??'','phone':profile['phone']?.toString()??'',
       'propertyId':m['property_id'].toString(),
@@ -212,7 +212,7 @@ class _FeaturePageState extends State<_FeaturePage>{
  @override Widget build(BuildContext context){return Scaffold(backgroundColor:_bg,appBar:AppBar(backgroundColor:_bg,title:Text(widget.title)),floatingActionButton:fab(),body:content());}
  Widget? fab(){switch(widget.title){case 'Add Property':return FloatingActionButton.extended(onPressed:addProperty,backgroundColor:_o,foregroundColor:Colors.white,label:const Text('Add property'),icon:const Icon(Icons.add));case 'Announcement':return FloatingActionButton.extended(onPressed:announcement,backgroundColor:_o,foregroundColor:Colors.white,label:const Text('Create announcement'),icon:const Icon(Icons.send));case 'Advance Payment':return FloatingActionButton.extended(onPressed:advance,backgroundColor:_o,foregroundColor:Colors.white,label:const Text('Add advance'),icon:const Icon(Icons.add));default:return null;}}
  List<Map<String,String>> records(){switch(widget.title){case 'New Tenant':return widget.requests;case 'Complaints':return widget.complaints;case 'Tenant List':return widget.tenants;case 'Advance Payment':return widget.advances;case 'Announcement':return widget.announcements;case 'Add Property':return widget.properties;case 'Recent Payments':return widget.payments;case 'Pending Rent':return widget.tenants.where((e)=>e['due']!='0').toList();default:return [];}}
- Widget content(){if(widget.title=='Make Bill')return makeBill();if(widget.title=='Monthly Rent')return income();if(widget.title=='Add Property')return propertyListings();final rows=records();return ListView(padding:const EdgeInsets.all(16),children:[if(widget.title=='Announcement')const Text('Send an update to all tenants. WhatsApp delivery is not connected.',style:TextStyle(color:_muted)),if(rows.isEmpty)empty('No '+widget.title.toLowerCase()+' yet'),...rows.map(record)]);}
+ Widget content(){if(widget.title=='Make Bill')return _ResidentialBillingScreen(tenants:widget.tenants);if(widget.title=='Monthly Rent')return income();if(widget.title=='Add Property')return propertyListings();final rows=records();return ListView(padding:const EdgeInsets.all(16),children:[if(widget.title=='Announcement')const Text('Send an update to all tenants. WhatsApp delivery is not connected.',style:TextStyle(color:_muted)),if(rows.isEmpty)empty('No '+widget.title.toLowerCase()+' yet'),...rows.map(record)]);}
  Widget propertyListings()=>ListView(padding:const EdgeInsets.all(16),children:[
   const Text('Manage your property records and prepare rental listings for the NOOK marketplace.',
     style:TextStyle(color:_muted,fontSize:12)),
@@ -854,4 +854,150 @@ class _OwnerListingEditorScreenState extends State<_OwnerListingEditorScreen>{
      style:TextStyle(color:_ink,fontSize:11,height:1.45))),
   ])),
  );
+}
+
+class _ResidentialBillingScreen extends StatefulWidget{
+ final List<Map<String,String>> tenants;
+ const _ResidentialBillingScreen({required this.tenants});
+ @override State<_ResidentialBillingScreen> createState()=>_ResidentialBillingScreenState();
+}
+class _ResidentialBillingScreenState extends State<_ResidentialBillingScreen>{
+ int _tab=0;
+ bool _loading=true;
+ String _search='';
+ List<Map<String,dynamic>> _bills=[];
+ List<Map<String,String>> _due=[];
+ @override void initState(){super.initState();_load();}
+ Future<void> _load()async{
+  if(mounted)setState(()=>_loading=true);
+  try{
+   final client=Supabase.instance.client;
+   final ids=widget.tenants.map((t)=>t['id']??'').where((x)=>x.isNotEmpty).toList();
+   final billRows=ids.isEmpty?[]:await client.from('bills')
+    .select('id,membership_id,period_start,status,total_amount')
+    .inFilter('membership_id',ids)
+    .gte('period_start',DateTime(DateTime.now().year,DateTime.now().month,1).toIso8601String().substring(0,10))
+    .lte('period_start',DateTime(DateTime.now().year,DateTime.now().month,DateTime.now().day).toIso8601String().substring(0,10));
+   final bills=(billRows as List).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
+   final billed=bills.map((b)=>b['membership_id'].toString()).toSet();
+   final today=DateTime.now().day;
+   final due=widget.tenants.where((t){
+    final start=DateTime.tryParse(t['startDate']??'');
+    return start!=null&&start.day==today&&!billed.contains(t['id']);
+   }).toList();
+   if(mounted)setState(()=>{_bills=bills,_due=due,_loading=false});
+  }catch(_){
+   if(mounted)setState(()=>_loading=false);
+  }
+ }
+ Future<void> _create(Map<String,String> tenant)async{
+  final rent=TextEditingController(text:tenant['rent']??'0');
+  final electricity=TextEditingController(text:'0');
+  final other=TextEditingController(text:'0');
+  final key=GlobalKey<FormState>();
+  final dueDate=DateTime.now().add(const Duration(days:7));
+  final result=await showDialog<List<String>>(context:context,builder:(c)=>AlertDialog(
+   title:Text('Create bill • ${tenant['name']??'Tenant'}'),
+   content:Form(key:key,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+    Text('${tenant['property']??'Property'} • ${tenant['unit']??'Unit'}',
+     style:const TextStyle(color:_muted,fontSize:11)),
+    _field(rent,'Monthly rent (₹)',numeric:true),
+    _field(electricity,'Electricity charges (₹)',numeric:true),
+    _field(other,'Other charges (₹)',numeric:true),
+    const Text('Billing period: current calendar month',style:TextStyle(color:_muted,fontSize:10)),
+   ]))),
+   actions:[
+    TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),
+    FilledButton(style:FilledButton.styleFrom(backgroundColor:_o),onPressed:(){
+     if(key.currentState!.validate())Navigator.pop(c,[rent.text.trim(),electricity.text.trim(),other.text.trim()]);
+    },child:const Text('Create bill')),
+   ],
+  ));
+  rent.dispose();electricity.dispose();other.dispose();
+  if(result==null)return;
+  final values=result.map((x)=>double.tryParse(x)??-1).toList();
+  if(values.any((x)=>x<0)){_toast('Charges must be valid non-negative amounts.');return;}
+  final now=DateTime.now(),start=DateTime(now.year,now.month,1),end=DateTime(now.year,now.month+1,0);
+  try{
+   await Supabase.instance.client.rpc('nook_create_residential_bill',params:{
+    'p_membership_id':tenant['id'],
+    'p_owner_id':Supabase.instance.client.auth.currentUser!.id,
+    'p_period_start':start.toIso8601String().substring(0,10),
+    'p_period_end':end.toIso8601String().substring(0,10),
+    'p_due_date':dueDate.toIso8601String().substring(0,10),
+    'p_rent_amount':values[0],
+    'p_utility_amount':values[1],
+    'p_fees_amount':values[2],
+    'p_credits_amount':0,
+   });
+   _toast('Bill created and saved.');
+   await _load();
+  }on PostgrestException catch(e){
+   _toast(e.message);
+   await _load();
+  }catch(_){_toast('Bill could not be created. Please try again.');}
+ }
+ void _toast(String s){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));}
+ Widget _tenantCard(Map<String,String> t,{bool due=false}){
+  return Card(color:Colors.white,child:Padding(padding:const EdgeInsets.all(13),child:Row(children:[
+   CircleAvatar(backgroundColor:const Color(0xFFFFE5D2),
+    child:Text((t['name']??'T').trim().isEmpty?'T':(t['name']??'T').trim()[0].toUpperCase(),
+     style:const TextStyle(color:_o,fontWeight:FontWeight.w900))),
+   const SizedBox(width:10),
+   Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Text(t['name']??'Tenant',style:const TextStyle(color:_ink,fontWeight:FontWeight.w900)),
+    Text('${t['property']??'Property'} • ${t['unit']??'Unit'}',
+     style:const TextStyle(color:_muted,fontSize:10)),
+    Text('Rent ₹${t['rent']??'0'} • ${t['phone']??''}',
+     style:const TextStyle(color:_muted,fontSize:10)),
+   ])),
+   if(due)FilledButton(onPressed:()=>_create(t),
+    style:FilledButton.styleFrom(backgroundColor:_o),child:const Text('Make bill'))
+   else IconButton(onPressed:()=>_create(t),icon:const Icon(Icons.add_circle_outline,color:_o)),
+  ])));
+ }
+ Widget _billList()=>ListView(padding:const EdgeInsets.all(15),children:[
+  Row(children:[
+   Expanded(child:Text('Auto-created / Pending  (${_due.length})',
+    style:const TextStyle(color:_ink,fontSize:17,fontWeight:FontWeight.w900))),
+   IconButton(onPressed:_load,icon:const Icon(Icons.refresh,color:_o)),
+  ]),
+  const Text('Tenants whose monthly billing day is today and who do not yet have a bill for this month.',
+   style:TextStyle(color:_muted,fontSize:11)),
+  const SizedBox(height:10),
+  if(_due.isEmpty)const Padding(padding:EdgeInsets.all(22),
+   child:Text('No tenant billing cycles are due today.',textAlign:TextAlign.center,
+    style:TextStyle(color:_muted))),
+  ..._due.map((t)=>_tenantCard(t,due:true)),
+ ]);
+ Widget _manualList()=>ListView(padding:const EdgeInsets.all(15),children:[
+  const Text('Manual bill creation',style:TextStyle(color:_ink,fontSize:17,fontWeight:FontWeight.w900)),
+  const SizedBox(height:5),
+  const Text('Search a tenant or select any active rental membership.',style:TextStyle(color:_muted,fontSize:11)),
+  const SizedBox(height:12),
+  TextField(onChanged:(v)=>setState(()=>_search=v),decoration:InputDecoration(
+   hintText:'Search by tenant, property or flat',
+   prefixIcon:const Icon(Icons.search,color:_o),filled:true,fillColor:Colors.white,
+   border:OutlineInputBorder(borderRadius:BorderRadius.circular(13)))),
+  const SizedBox(height:10),
+  ...widget.tenants.where((t){
+   final q=_search.toLowerCase();
+   return q.isEmpty||['name','property','unit','phone'].any((k)=>(t[k]??'').toLowerCase().contains(q));
+  }).map((t)=>_tenantCard(t)),
+ ]);
+ @override Widget build(BuildContext context)=>Column(children:[
+  Padding(padding:const EdgeInsets.fromLTRB(16,14,16,8),child:Row(children:[
+   const Expanded(child:Text('Make Bill',style:TextStyle(color:_ink,fontSize:23,fontWeight:FontWeight.w900))),
+   Text('${_due.length} due today',style:const TextStyle(color:_o,fontSize:11,fontWeight:FontWeight.w900)),
+  ])),
+  Padding(padding:const EdgeInsets.symmetric(horizontal:16),child:SegmentedButton<int>(
+   segments:const [
+    ButtonSegment(value:0,label:Text('Auto-Created / Pending')),
+    ButtonSegment(value:1,label:Text('Manual')),
+   ],
+   selected:{_tab},onSelectionChanged:(v)=>setState(()=>_tab=v.first),
+  )),
+  Expanded(child:_loading?const Center(child:CircularProgressIndicator(color:_o)):
+   _tab==0?_billList():_manualList()),
+ ]);
 }
