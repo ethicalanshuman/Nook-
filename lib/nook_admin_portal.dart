@@ -145,7 +145,7 @@ class _NookAdminPortalScreenState extends State<NookAdminPortalScreen> {
     final maxUnits=TextEditingController(text:existing?['max_units']?.toString()??'');
     final maxStaff=TextEditingController(text:existing?['max_staff']?.toString()??'');
     String workspace=existing?['workspace_type']?.toString()??'residential';
-    bool active=existing?['is_active']!=false:true;
+    bool active=(existing?['is_active']??true)==true;
     final key=GlobalKey<FormState>();
     final result=await showDialog<List<String>>(context:context,builder:(c)=>StatefulBuilder(
       builder:(c,refresh)=>AlertDialog(
