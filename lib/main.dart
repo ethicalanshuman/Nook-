@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'nook_admin_portal.dart';
+import 'nook_tenant_portal.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'workspace.dart';
 import 'hostel_dashboard.dart';
@@ -83,7 +84,7 @@ class _NookAuthGateState extends State<NookAuthGate> {
               // Keep the code saved so the tenant can retry after network/auth recovery.
             }
           }
-          destination = const TenantDashboardScreen();
+          destination = const NookTenantPortalScreen();
         }
       }
     } catch (_) {
@@ -1168,7 +1169,7 @@ Future<void> _enterUserWorkspace(BuildContext context, String expectedRole) asyn
           ? const HostelOwnerDashboard()
           : const OwnerDashboardScreen();
     } else {
-      destination = const TenantDashboardScreen();
+      destination = const NookTenantPortalScreen();
     }
     if (!context.mounted) return;
     Navigator.pushAndRemoveUntil(
