@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'workspace.dart';
 import 'hostel_dashboard.dart';
 import 'nook_wordmark.dart';
@@ -417,122 +418,185 @@ class TenantRegistrationScreen extends StatefulWidget {
 
 class _TenantRegistrationScreenState extends State<TenantRegistrationScreen> {
   final _form = GlobalKey<FormState>();
-  final _name = TextEditingController(), _email = TextEditingController();
-  final _phone = TextEditingController(), _city = TextEditingController();
-  final _code = TextEditingController(), _otp = TextEditingController();
-  bool _accepted = false, _otpSent = false, _verified = false;
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  final _phone = TextEditingController();
+  final _password = TextEditingController();
+  final _code = TextEditingController();
+  bool _accepted = false, _visible = false, _submitting = false;
+
   @override
   void dispose() {
-    _name.dispose(); _email.dispose(); _phone.dispose(); _city.dispose();
-    _code.dispose(); _otp.dispose(); super.dispose();
+    _name.dispose(); _email.dispose(); _phone.dispose();
+    _password.dispose(); _code.dispose();
+    super.dispose();
   }
-  InputDecoration _field(String label, IconData icon) => InputDecoration(
-    labelText: label, prefixIcon: Icon(icon, color: orange), filled: true,
-    fillColor: Colors.white, border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(16)));
+
+  InputDecoration _decoration(String label, IconData icon, {Widget? suffix}) =>
+    InputDecoration(
+      labelText: label, prefixIcon: Icon(icon, color: orange), suffixIcon: suffix,
+      filled: true, fillColor: Colors.white,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+    );
+
   Widget _input(TextEditingController c, String label, IconData icon,
-      {TextInputType type = TextInputType.text}) => Padding(
-    padding: const EdgeInsets.only(bottom: 13),
-    child: TextFormField(controller: c, keyboardType: type,
-      decoration: _field(label, icon),
-      validator: (v) => v == null || v.trim().isEmpty ? 'Required field' : null));
-  void _sendDemoOtp() {
-    if (!_form.currentState!.validate() || !_accepted) {
+      {TextInputType type = TextInputType.text,
+       String? Function(String?)? validator, Widget? suffix}) =>
+    Padding(
+      padding: const EdgeInsets.only(bottom: 13),
+      child: TextFormField(
+        controller: c, keyboardType: type, validator: validator,
+        decoration: _decoration(label, icon, suffix: suffix),
+      ),
+    );
+
+  Future<void> _register() async {
+    if (!(_form.currentState?.validate() ?? false)) return;
+    if (!_accepted) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Complete all fields and accept Terms & Privacy.')));
+        content: Text('Please accept Terms & Conditions and Privacy Policy.')));
       return;
     }
-    setState(() => _otpSent = true);
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-      content: Text('Demo mode: OTP delivery is not connected yet. Enter any 6 digits to preview verification.')));
-  }
-  void _verifyDemoOtp() {
-    if (_otp.text.trim().length != 6 || int.tryParse(_otp.text.trim()) == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Enter a 6-digit demo OTP.')));
-      return;
+    setState(() => _submitting = true);
+    final prefs = await SharedPreferences.getInstance();
+    final pendingKey = 'nook_pending_join_code_' + _email.text.trim().toLowerCase();
+    await prefs.setString(pendingKey, _code.text.trim().toUpperCase());
+    try {
+      final response = await Supabase.instance.client.auth.signUp(
+        email: _email.text.trim(),
+        password: _password.text,
+        data: {
+          'role': 'tenant',
+          'display_name': _name.text.trim(),
+          'phone': '+91 ' + _phone.text.trim(),
+        },
+      );
+      if (!mounted) return;
+      if (response.session != null) {
+        await _enterUserWorkspace(context, 'tenant');
+      } else {
+        Navigator.pushReplacement(context, MaterialPageRoute(
+          builder: (_) => TenantEmailConfirmationScreen(email: _email.text.trim()),
+        ));
+      }
+    } on AuthException catch (error) {
+      await prefs.remove(pendingKey);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.message)));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Account creation could not be completed. Check your connection and try again.')));
+      }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
     }
-    NookJoinRequests.add(TenantJoinRequest(
-      name: _name.text.trim(), email: _email.text.trim(),
-      phone: _phone.text.trim(), city: _city.text.trim(),
-      buildingCode: _code.text.trim()));
-    setState(() => _verified = true);
   }
+
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(backgroundColor: cream, title: const Text('Tenant Registration')),
-    body: SafeArea(child: ListView(padding: const EdgeInsets.all(20), children: [
-      Center(child: SizedBox(
-        height: 150, width: 230,
-        child: Image.asset('assets/tenant.png', fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) => const Icon(Icons.person_pin, size: 110, color: orange)),
-      )),
-      const SizedBox(height: 10),
-      const Text('Join your building', style: TextStyle(fontSize: 27,
-        fontWeight: FontWeight.w800, color: ink)),
-      const SizedBox(height: 6),
-      const Text('Enter your details and the permanent building joining code shared by the owner.',
-        style: TextStyle(color: muted)),
-      const SizedBox(height: 22),
-      if (_verified) ...[
-        const Icon(Icons.verified_rounded, color: Colors.green, size: 64),
-        const Text('Phone number verified!', textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: ink)),
+    backgroundColor: cream,
+    appBar: AppBar(backgroundColor: cream, title: const Text('Tenant registration')),
+    body: SafeArea(child: Center(child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 520),
+      child: ListView(padding: const EdgeInsets.fromLTRB(20, 12, 20, 30), children: [
+        Center(child: SizedBox(
+          height: 120, width: 210,
+          child: Image.asset('assets/tenant.png', fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => const Icon(Icons.person_pin, size: 90, color: orange)),
+        )),
         const SizedBox(height: 8),
-        const Text('Your request is now pending owner approval. The owner will review your details. You do not need to do anything else here.',
-          textAlign: TextAlign.center, style: TextStyle(color: muted)),
-        const SizedBox(height: 18),
-        FilledButton(onPressed: () => Navigator.pop(context),
-          style: FilledButton.styleFrom(backgroundColor: orange),
-          child: const Text('Done')),
-      ] else ...[
+        const Text('Join your building', style: TextStyle(
+          fontSize: 27, fontWeight: FontWeight.w900, color: ink)),
+        const SizedBox(height: 6),
+        const Text('Create your tenant account, then send a joining request using the code shared by your owner.',
+          style: TextStyle(color: muted, height: 1.4)),
+        const SizedBox(height: 20),
         Form(key: _form, child: Column(children: [
-          _input(_name, 'Full Name', Icons.person_outline),
-          _input(_email, 'Email Address', Icons.email_outlined, type: TextInputType.emailAddress),
-          _input(_phone, 'Phone Number', Icons.phone_outlined, type: TextInputType.phone),
-          _input(_city, 'City', Icons.location_city),
-          _input(_code, 'Building Joining Code', Icons.key_outlined),
+          _input(_name, 'Full name', Icons.person_outline,
+            validator: (v) => v == null || v.trim().length < 2 ? 'Enter your full name' : null),
+          _input(_email, 'Email address', Icons.email_outlined,
+            type: TextInputType.emailAddress,
+            validator: (v) => v == null || !v.trim().contains('@') ? 'Enter a valid email address' : null),
+          _input(_phone, 'Mobile number', Icons.phone_outlined,
+            type: TextInputType.phone,
+            validator: (v) => v == null || !RegExp(r'^[0-9]{10}$').hasMatch(v.trim())
+              ? 'Enter a 10-digit mobile number' : null),
+          _input(_password, 'Create password', Icons.lock_outline,
+            validator: (v) => v == null || v.length < 8 ||
+              !v.contains(RegExp(r'[A-Z]')) || !v.contains(RegExp(r'[a-z]')) ||
+              !v.contains(RegExp(r'[0-9]')) || !v.contains(RegExp(r'[^A-Za-z0-9]'))
+                ? 'Use 8+ characters with upper, lower, number and symbol' : null,
+            suffix: IconButton(
+              onPressed: () => setState(() => _visible = !_visible),
+              icon: Icon(_visible ? Icons.visibility : Icons.visibility_off)),
+          ),
+          _input(_code, '10-character building joining code', Icons.key_outlined,
+            validator: (v) => v == null || !RegExp(r'^[A-HJ-NP-Z2-9]{10}$')
+              .hasMatch(v.trim().toUpperCase()) ? 'Enter the 10-character code from your owner' : null),
         ])),
-        CheckboxListTile(value: _accepted,
-          onChanged: (v) => setState(() => _accepted = v ?? false),
+        CheckboxListTile(
+          value: _accepted, onChanged: (v) => setState(() => _accepted = v ?? false),
           contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading,
           title: const Text('I agree to the Terms & Conditions and Privacy Policy.',
-            style: TextStyle(fontSize: 13))),
-        if (!_otpSent) SizedBox(height: 52, child: FilledButton(
-          onPressed: _sendDemoOtp,
-          style: FilledButton.styleFrom(backgroundColor: orange),
-          child: const Text('Register Now'))),
-        if (_otpSent) ...[
-          const Text('Demo OTP verification', style: TextStyle(
-            fontSize: 18, fontWeight: FontWeight.w800, color: ink)),
-          const SizedBox(height: 6),
-          const Text('Real SMS OTP will be connected with the backend later.',
-            style: TextStyle(color: muted)),
+            style: TextStyle(fontSize: 13, color: ink)),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(height: 54, child: FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: orange, foregroundColor: Colors.white),
+          onPressed: _submitting ? null : _register,
+          child: Text(_submitting ? 'Creating account…' : 'Create account & request to join'),
+        )),
+        const SizedBox(height: 14),
+        const Text('Phone OTP is postponed. Account verification uses the email confirmation configured for NOOK Auth; the joining code is checked securely on the server.',
+          textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 11, height: 1.4)),
+        Center(child: TextButton(
+          onPressed: () => Navigator.push(context,
+            MaterialPageRoute(builder: (_) => const TenantLoginScreen())),
+          child: const Text('Already registered? Log in',
+            style: TextStyle(color: orange, fontWeight: FontWeight.w800)),
+        )),
+      ]),
+    ))),
+  );
+}
+
+class TenantEmailConfirmationScreen extends StatelessWidget {
+  final String email;
+  const TenantEmailConfirmationScreen({super.key, required this.email});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: cream,
+    appBar: AppBar(backgroundColor: cream),
+    body: SafeArea(child: Center(child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 460),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          const SizedBox(width: 210, height: 58,
+            child: CustomPaint(painter: NookWordmarkPainter())),
+          const SizedBox(height: 28),
+          const Icon(Icons.mark_email_read_outlined, color: orange, size: 70),
+          const SizedBox(height: 18),
+          const Text('Confirm your email', textAlign: TextAlign.center,
+            style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w900)),
           const SizedBox(height: 12),
-          TextField(controller: _otp, keyboardType: TextInputType.number,
-            maxLength: 6, decoration: _field('Enter 6-digit OTP', Icons.sms_outlined)),
-          SizedBox(height: 52, child: FilledButton(
-            onPressed: _verifyDemoOtp,
-            style: FilledButton.styleFrom(backgroundColor: orange),
-            child: const Text('Verify OTP'))),
-        ],
-        const SizedBox(height: 20),
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          const Text('Already have an account?',
-            style: TextStyle(color: ink, fontSize: 14)),
-          TextButton(
-            onPressed: () => Navigator.push(context,
-              MaterialPageRoute(builder: (_) => const TenantLoginScreen())),
-            style: TextButton.styleFrom(foregroundColor: orange,
-              padding: const EdgeInsets.symmetric(horizontal: 5),
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-            child: const Text('Login', style: TextStyle(
-              fontSize: 14, fontWeight: FontWeight.w800)),
-          ),
+          Text('Complete the email confirmation sent to $email. Your building code is saved on this device and will be submitted securely after you sign in.',
+            textAlign: TextAlign.center, style: const TextStyle(color: muted, height: 1.5)),
+          const SizedBox(height: 24),
+          SizedBox(width: double.infinity, height: 52, child: FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: orange, foregroundColor: Colors.white),
+            onPressed: () => Navigator.pushAndRemoveUntil(
+              context, MaterialPageRoute(builder: (_) => const TenantLoginScreen()),
+              (route) => false,
+            ),
+            child: const Text('Continue to tenant login'),
+          )),
         ]),
-      ],
-    ])));
+      ),
+    ))),
+  );
 }
 
 class OwnerRegistrationScreen extends StatefulWidget {
@@ -966,6 +1030,35 @@ Future<void> _enterUserWorkspace(BuildContext context, String expectedRole) asyn
         );
       }
       return;
+    }
+
+    if (expectedRole == 'tenant') {
+      final prefs = await SharedPreferences.getInstance();
+      final pendingKey = 'nook_pending_join_code_' + (user.email ?? '').toLowerCase();
+      final pendingCode = prefs.getString(pendingKey);
+      if (pendingCode != null && pendingCode.isNotEmpty) {
+        try {
+          final result = await client.functions.invoke(
+            'nook-property-access',
+            body: {'action': 'join_property', 'building_code': pendingCode},
+          );
+          if (result.status >= 200 && result.status < 300) {
+            await prefs.remove(pendingKey);
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                content: Text('Joining request sent to the property owner for approval.')));
+            }
+          } else if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text('Your account is ready, but the building request could not be submitted.')));
+          }
+        } on FunctionException catch (error) {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text('Account ready. Join request: ' + error.details.toString())));
+          }
+        }
+      }
     }
 
     Widget destination;
