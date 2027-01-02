@@ -407,7 +407,10 @@ class TenantPathChoiceScreen extends StatelessWidget {
         detail: 'Explore rooms, flats, hostels, PGs and business spaces.',
         action: 'Explore NOOK Discover',
         onTap: () => Navigator.push(context,
-          MaterialPageRoute(builder: (_) => const TenantDashboardScreen())),
+          MaterialPageRoute(builder: (_) => NookDiscoverScreen(
+            onAuthRequired: () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const TenantLoginScreen())),
+          ))),
       ),
       const SizedBox(height: 15),
       _TenantPathCard(
