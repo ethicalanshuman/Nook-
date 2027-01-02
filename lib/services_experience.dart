@@ -47,7 +47,7 @@ class _NookServicesScreenState extends State<NookServicesScreen>{
   }
   List<Map<String,dynamic>> get _filtered=>_services.where((s){
     final p=s['service_providers'] is Map?Map<String,dynamic>.from(s['service_providers'] as Map):<String,dynamic>{};
-    final text='${s['name']} ${s['description']} ${s['category']} ${p['business_name']} ${p['city']}'.toLowerCase();
+    final text='${s["name"]} ${s["description"]} ${s["category"]} ${p["business_name"]} ${p["city"]}'.toLowerCase();
     return (_category=='All'||s['category']==_category)&&(_query.isEmpty||text.contains(_query.toLowerCase()));
   }).toList();
   void _needLogin(){
@@ -251,7 +251,7 @@ class _NookServicesScreenState extends State<NookServicesScreen>{
     ..._bookings.map((b)=>Card(color:Colors.white,child:ListTile(
       leading:const Icon(Icons.handyman_outlined,color:_svcOrange),
       title:Text(b['issue_detail']?.toString()??'Service request',style:const TextStyle(fontWeight:FontWeight.w800)),
-      subtitle:Text('${b['status']} • ${b['service_address']}',
+      subtitle:Text('${b["status"]} • ${b["service_address"]}',
         style:const TextStyle(color:_svcMuted,fontSize:11)),
       trailing:b['status']=='requested'?TextButton(onPressed:()=>_cancelBooking(b),child:const Text('Cancel')):null,
     ))),
@@ -275,7 +275,7 @@ class _NookServicesScreenState extends State<NookServicesScreen>{
       Card(color:Colors.white,child:ListTile(
         leading:const CircleAvatar(backgroundColor:Color(0xFFFFF0E5),child:Icon(Icons.storefront,color:_svcOrange)),
         title:Text(_provider!['business_name'].toString(),style:const TextStyle(fontWeight:FontWeight.w900)),
-        subtitle:Text('Verification: ${_provider!['verification_status']}'),
+        subtitle:Text('Verification: ${_provider!["verification_status"]}'),
       )),
       if(_provider!['verification_status']=='pending')
         const Text('Your provider profile is under NOOK review. Services stay hidden until verification.',style:TextStyle(color:_svcMuted,fontSize:12)),
