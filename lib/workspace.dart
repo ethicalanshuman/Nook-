@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'residential_dashboard.dart';
 import 'tenant_workspace.dart';
 import 'nook_wordmark.dart';
+import 'services_experience.dart';
 
 const _orange = Color(0xFFF07832);
 const _cream = Color(0xFFFFF8EF);
@@ -437,7 +438,29 @@ class _NookDiscoverScreenState extends State<NookDiscoverScreen>{
           SizedBox(height:8),
           Text('Explore verified rental listings published on NOOK.',style:TextStyle(color:Color(0xFFE8DFD3),fontSize:12)),
         ])),
-      const SizedBox(height:16),
+      const SizedBox(height:13),
+      InkWell(
+        onTap:()=>Navigator.push(context,MaterialPageRoute(
+          builder:(_)=>NookServicesScreen(onAuthRequired:widget.onAuthRequired))),
+        borderRadius:BorderRadius.circular(16),
+        child:Container(
+          padding:const EdgeInsets.all(15),
+          decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(16),
+            border:Border.all(color:_line)),
+          child:Row(children:[
+            Container(width:42,height:42,decoration:BoxDecoration(
+              color:const Color(0xFFFFF0E5),borderRadius:BorderRadius.circular(13)),
+              child:const Icon(Icons.handyman_outlined,color:_orange)),
+            const SizedBox(width:11),
+            const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Text('Need help around your space?',style:TextStyle(color:_ink,fontWeight:FontWeight.w900,fontSize:13)),
+              Text('Book verified electricians, plumbers, cleaners and more.',style:TextStyle(color:_muted,fontSize:10)),
+            ])),
+            const Icon(Icons.arrow_forward_ios_rounded,color:_orange,size:15),
+          ]),
+        ),
+      ),
+      const SizedBox(height:13),
       TextField(onChanged:(v)=>setState(()=>_query=v),decoration:InputDecoration(
         prefixIcon:const Icon(Icons.search_rounded,color:_orange),
         hintText:'Search city, area or property',
