@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'workspace.dart';
+import 'hostel_dashboard.dart';
 import 'nook_wordmark.dart';
 import 'design_system/nook_theme.dart';
 
@@ -801,7 +802,7 @@ class _OwnerRegistrationScreenState extends State<OwnerRegistrationScreen> {
                             );
                             return;
                           }
-                          Navigator.push(context, MaterialPageRoute(builder: (_) => OtpVerificationScreen(phone: '+91 ' + _phone.text.trim())));
+                          Navigator.push(context, MaterialPageRoute(builder: (_) => OtpVerificationScreen(phone: '+91 ' + _phone.text.trim(), workspaceType: _ownerType)));
                         },
                         child: const Text('Register Now'),
                       ),
@@ -904,78 +905,110 @@ class _OrangeWavePainter extends CustomPainter {
 }
 
 
-class OtpVerificationScreen extends StatefulWidget {
+class OtpVerificationScreen extends StatelessWidget {
   final String phone;
-  const OtpVerificationScreen({super.key, required this.phone});
-  @override
-  State<OtpVerificationScreen> createState() => _OtpVerificationScreenState();
-}
+  final String workspaceType;
+  const OtpVerificationScreen({
+    super.key,
+    required this.phone,
+    this.workspaceType = 'Residential',
+  });
 
-class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
-  final List<TextEditingController> _codes = List.generate(6, (_) => TextEditingController());
-  final List<FocusNode> _focus = List.generate(6, (_) => FocusNode());
   @override
-  void dispose() {
-    for (final c in _codes) { c.dispose(); }
-    for (final f in _focus) { f.dispose(); }
-    super.dispose();
-  }
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: cream,
+    appBar: AppBar(
       backgroundColor: cream,
-      appBar: AppBar(backgroundColor: cream, elevation: 0,
-        leading: IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: ink))),
-      body: SafeArea(child: Center(child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const SizedBox(height: 25),
-            const SizedBox(height: 62, child: CustomPaint(painter: NookWordmarkPainter())),
-            const Center(child: Text('Every space. One place.', style: TextStyle(color: muted))),
-            const SizedBox(height: 45),
-            const Icon(Icons.verified_user_outlined, color: orange, size: 82),
-            const SizedBox(height: 22),
-            const Text('Verify Your Mobile Number', textAlign: TextAlign.center,
-              style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 12),
-            const Text("We've sent a 6-digit OTP to", textAlign: TextAlign.center, style: TextStyle(color: muted)),
-            const SizedBox(height: 8),
-            Text(widget.phone, textAlign: TextAlign.center,
-              style: const TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 30),
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: List.generate(6, (i) =>
-              SizedBox(width: 46, child: TextField(
-                controller: _codes[i], focusNode: _focus[i], textAlign: TextAlign.center,
-                keyboardType: TextInputType.number, maxLength: 1,
-                decoration: InputDecoration(counterText: '', filled: true, fillColor: Colors.white,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(13)),
-                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(13),
-                    borderSide: const BorderSide(color: orange, width: 2))),
-                onChanged: (v) { if (v.isNotEmpty && i < 5) FocusScope.of(context).requestFocus(_focus[i + 1]); },
-              )))),
-            const SizedBox(height: 28),
-            SizedBox(height: 54, child: ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: orange, foregroundColor: Colors.white,
-                shape: const StadiumBorder()),
-              onPressed: () {
-                final otp = _codes.map((c) => c.text).join();
-                if (otp.length != 6) {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter all 6 OTP digits.')));
-                  return;
-                }
-                Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const OwnerDashboardScreen()));
-              },
-              child: const Text('Verify OTP', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)))),
-            const SizedBox(height: 24),
-            const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(Icons.shield_outlined, color: orange, size: 18), SizedBox(width: 8),
-              Text('Your information is secure with NOOK', style: TextStyle(color: muted, fontSize: 12)),
-            ]),
-          ])),
-      ))),
-    );
-  }
+      leading: IconButton(
+        onPressed: () => Navigator.pop(context),
+        icon: const Icon(Icons.arrow_back, color: ink),
+      ),
+    ),
+    body: SafeArea(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 28),
+                const SizedBox(
+                  height: 62,
+                  child: CustomPaint(painter: NookWordmarkPainter()),
+                ),
+                const Center(
+                  child: Text('Every space. One place.', style: TextStyle(color: muted)),
+                ),
+                const SizedBox(height: 42),
+                const Icon(Icons.phonelink_lock_rounded, color: orange, size: 76),
+                const SizedBox(height: 20),
+                const Text(
+                  'Phone verification is paused',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Your selected number is $phone. Real OTP delivery is not connected in this preview build, so no code will be requested or falsely verified.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: muted, height: 1.5),
+                ),
+                const SizedBox(height: 18),
+                Container(
+                  padding: const EdgeInsets.all(15),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF0E5),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Text(
+                    'Workspace selected: $workspaceType Owner. Continue to explore the interface using local preview data. Account creation and cloud sync will be enabled with the authentication integration.',
+                    style: const TextStyle(color: ink, fontSize: 12, height: 1.5),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  height: 54,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: orange,
+                      foregroundColor: Colors.white,
+                      shape: const StadiumBorder(),
+                    ),
+                    onPressed: () {
+                      final Widget dashboard = workspaceType == 'Hostel'
+                        ? const HostelOwnerDashboard()
+                        : const OwnerDashboardScreen();
+                      Navigator.pushAndRemoveUntil(
+                        context,
+                        MaterialPageRoute(builder: (_) => dashboard),
+                        (route) => route.isFirst,
+                      );
+                    },
+                    child: const Text(
+                      'Continue to preview dashboard',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.info_outline, color: orange, size: 17),
+                    SizedBox(width: 7),
+                    Text('Preview mode • No account has been created',
+                      style: TextStyle(color: muted, fontSize: 11)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class TenantLoginScreen extends StatefulWidget {
