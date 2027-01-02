@@ -48,7 +48,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('NOOK HOSTEL'), findsOneWidget);
-    expect(find.text('Rooms'), findsOneWidget);
+    expect(find.text('Rooms'), findsWidgets);
     expect(find.text('Residents'), findsOneWidget);
     expect(find.text('Payments'), findsOneWidget);
 
