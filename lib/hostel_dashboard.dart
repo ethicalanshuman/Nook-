@@ -24,7 +24,7 @@ class _HostelOwnerDashboardState extends State<HostelOwnerDashboard> {
   int get _beds=>rooms.fold(0,(n,r)=>n+((r['beds'] as List?)?.length??0));
   int get _occupied=>rooms.fold(0,(n,r)=>n+(r['beds'] as List).where((b)=>b['status']=='Occupied').length);
   int get _vacant=>rooms.fold(0,(n,r)=>n+(r['beds'] as List).where((b)=>b['status']=='Vacant').length);
-  double get _pending=>fees.where((f)=>f['status']=='Pending').fold(0.0,(n,f)=>n+(f['total'] as num).toDouble());
+  double get _pending=>fees.where((f)=>f['status']=='Pending'||f['status']=='Partially Paid').fold(0.0,(n,f)=>n+(f['total'] as num).toDouble());
 
   @override void initState(){super.initState();_load();}
   Future<void> _load() async {
@@ -114,7 +114,18 @@ class _HostelOwnerDashboardState extends State<HostelOwnerDashboard> {
       final billRows=await client.from('bills')
         .select('id,membership_id,period_start,rent_amount,utility_amount,fees_amount,total_amount,status,created_at')
         .inFilter('membership_id',memberIds).order('created_at',ascending:false);
-      for(final raw in billRows as List){
+      final billIds=(billRows as List).map((b)=>(b as Map)['id'].toString()).toList();
+      final paymentRows=billIds.isEmpty?[]:await client.from('payment_submissions')
+        .select('bill_id,amount,status').inFilter('bill_id',billIds);
+      final verifiedByBill=<String,double>{};
+      for(final rawPayment in paymentRows as List){
+        final payment=Map<String,dynamic>.from(rawPayment as Map);
+        if(payment['status']=='verified'){
+          final key=payment['bill_id'].toString();
+          verifiedByBill[key]=(verifiedByBill[key]??0)+(payment['amount'] as num).toDouble();
+        }
+      }
+      for(final raw in billRows){
         final bill=Map<String,dynamic>.from(raw as Map);
         Map<String,dynamic>? resident;
         for(final candidate in members){
@@ -125,6 +136,9 @@ class _HostelOwnerDashboardState extends State<HostelOwnerDashboard> {
         }
         if(resident==null)continue;
         final profile=Map<String,dynamic>.from(resident['profiles'] as Map? ?? {});
+        final gross=(bill['total_amount'] as num).toDouble();
+        final paid=verifiedByBill[bill['id'].toString()]??0;
+        final outstanding=(gross-paid).clamp(0,gross).toDouble();
         fees.add({
           'id':bill['id'].toString(),'residentId':bill['membership_id'].toString(),
           'resident':profile['display_name']?.toString()??'Resident',
@@ -133,8 +147,8 @@ class _HostelOwnerDashboardState extends State<HostelOwnerDashboard> {
           'hostel':(bill['rent_amount'] as num).toDouble(),
           'electricity':(bill['utility_amount'] as num).toDouble(),
           'mess':(bill['fees_amount'] as num).toDouble(),
-          'total':(bill['total_amount'] as num).toDouble(),
-          'status':bill['status']=='paid'?'Paid':'Pending',
+          'total':outstanding,'billTotal':gross,'paid':paid,
+          'status':outstanding<=0?'Paid':paid>0?'Partially Paid':'Pending',
         });
       }
     }
@@ -737,11 +751,11 @@ class _HostelOwnerDashboardState extends State<HostelOwnerDashboard> {
       _feeLine('Hostel fee',f['hostel']),_feeLine('Electricity',f['electricity']),_feeLine('Mess charges',f['mess']),
       const Divider(),Row(children:[const Expanded(child:Text('Total',style:TextStyle(fontWeight:FontWeight.w900))),
         Text('₹${(f['total'] as num).toStringAsFixed(2)}',style:const TextStyle(color:_ink,fontWeight:FontWeight.w900,fontSize:17))]),
-      if(f['status']=='Pending')Align(alignment:Alignment.centerRight,child:TextButton.icon(
+      if(f['status']=='Pending'||f['status']=='Partially Paid')Align(alignment:Alignment.centerRight,child:TextButton.icon(
         onPressed:()=>_markPaid(f),icon:const Icon(Icons.check_circle_outline),label:const Text('Mark received'),
         style:TextButton.styleFrom(foregroundColor:_o))),
     ])))),
-    const SizedBox(height:8),const Text('Manual receipt entries require confirmation by the owner; payment gateway is not connected.',style:TextStyle(color:_muted,fontSize:10)),
+    const SizedBox(height:8),const Text('Outstanding amounts exclude verified receipts. Payment gateway is not connected.',style:TextStyle(color:_muted,fontSize:10)),
   ]);
   Widget _feeLine(String label,dynamic amount)=>Padding(padding:const EdgeInsets.only(top:5),
     child:Row(children:[Expanded(child:Text(label,style:const TextStyle(color:_muted,fontSize:12))),
