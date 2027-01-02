@@ -1,7 +1,10 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:file_picker/file_picker.dart';
 import 'nook_wordmark.dart';
-const _o=Color(0xFFFF6B00), _bg=Color(0xFFFFF8F1), _ink=Color(0xFF171514), _muted=Color(0xFF706A67), _line=Color(0xFFF0DCCB);
+import 'platform_modules.dart';
+const _o=Color(0xFFF07832), _bg=Color(0xFFFFF8EF), _ink=Color(0xFF292521), _muted=Color(0xFF706A67), _line=Color(0xFFF0DCCB);
 
 class ResidentialOwnerDashboard extends StatefulWidget {
  const ResidentialOwnerDashboard({super.key});
@@ -9,24 +12,66 @@ class ResidentialOwnerDashboard extends StatefulWidget {
 }
 class _ResidentialOwnerDashboardState extends State<ResidentialOwnerDashboard>{
  int tab=0;
+ bool _loading=true;
  final properties=<Map<String,String>>[], tenants=<Map<String,String>>[], requests=<Map<String,String>>[], complaints=<Map<String,String>>[], payments=<Map<String,String>>[], advances=<Map<String,String>>[], announcements=<Map<String,String>>[];
- void open(String title)=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_FeaturePage(title:title,properties:properties,tenants:tenants,requests:requests,complaints:complaints,payments:payments,advances:advances,announcements:announcements,changed:()=>setState((){}))));
- @override Widget build(BuildContext context)=>Scaffold(backgroundColor:_bg,body:SafeArea(child:tab==0?home():profile()),bottomNavigationBar:NavigationBar(backgroundColor:Colors.white,indicatorColor:const Color(0xFFFFE5D2),selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const [NavigationDestination(icon:Icon(Icons.grid_view_rounded),label:'Home'),NavigationDestination(icon:Icon(Icons.person_outline),label:'Profile')]));
- Widget home()=>ListView(padding:const EdgeInsets.fromLTRB(16,12,16,24),children:[
- Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[const SizedBox(width:170,height:45,child:CustomPaint(painter:NookWordmarkPainter())),const SizedBox(height:3),const Text('Every space. One place.',style:TextStyle(color:_muted,fontSize:11,fontWeight:FontWeight.w600))])),IconButton(onPressed:()=>open('Notifications'),icon:const Icon(Icons.notifications_none)),IconButton(onPressed:()=>setState(()=>tab=1),icon:const CircleAvatar(backgroundColor:Color(0xFFFFE5D2),child:Icon(Icons.person,color:_o)))]),
- const SizedBox(height:15),const Text('Owner Dashboard',style:TextStyle(fontSize:25,fontWeight:FontWeight.w800,color:_ink)),const SizedBox(height:14),
- GridView.count(crossAxisCount:2,shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisSpacing:10,mainAxisSpacing:10,childAspectRatio:1,children:[
- square('Recent Payments',Icons.payments_outlined,()=>open('Recent Payments')),square('Monthly Rent',Icons.currency_rupee,()=>open('Monthly Rent')),square('Pending Rent',Icons.pending_actions,()=>open('Pending Rent')),square('Make Bill',Icons.receipt_long,()=>open('Make Bill'))]),
- const SizedBox(height:12),
- GridView.count(crossAxisCount:2,shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisSpacing:9,mainAxisSpacing:9,childAspectRatio:3.15,children:[
- compact('New Tenant',Icons.person_add_alt_1,requests.where((e)=>e['status']=='Pending approval').length,()=>open('New Tenant')),
- compact('Complaints',Icons.support_agent,complaints.length,()=>open('Complaints')),
- compact('Tenant List',Icons.groups_2,tenants.length,()=>open('Tenant List')),
- compact('Advance Payment',Icons.account_balance_wallet,null,()=>open('Advance Payment')),
- compact('Announcement',Icons.campaign,null,()=>open('Announcement')),
- compact('Add Property',Icons.add_home_work,null,()=>open('Add Property'))])]);
- Widget square(String s,IconData i,VoidCallback f)=>Material(color:Colors.white,borderRadius:BorderRadius.circular(18),child:InkWell(onTap:f,borderRadius:BorderRadius.circular(18),child:Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Colors.white,Color(0xFFFFF1E5)]),border:Border.all(color:const Color(0xFFF2D9C5)),boxShadow:[BoxShadow(color:const Color(0x1AFF6B00),blurRadius:14,offset:const Offset(0,5))]),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Icon(i,color:_o,size:29),Text(s,style:const TextStyle(fontSize:16,fontWeight:FontWeight.w800,color:_ink)),const Align(alignment:Alignment.centerRight,child:Icon(Icons.arrow_forward,color:_muted))]))));
- Widget compact(String s,IconData i,int? n,VoidCallback f)=>Material(color:Colors.white,borderRadius:BorderRadius.circular(13),child:InkWell(onTap:f,borderRadius:BorderRadius.circular(13),child:Container(padding:const EdgeInsets.symmetric(horizontal:9,vertical:8),decoration:BoxDecoration(borderRadius:BorderRadius.circular(13),gradient:const LinearGradient(colors:[Colors.white,Color(0xFFFFF7EF)]),border:Border.all(color:_line),boxShadow:[BoxShadow(color:const Color(0x0D171514),blurRadius:8,offset:const Offset(0,3))]),child:Row(children:[Icon(i,color:_o,size:18),const SizedBox(width:6),Expanded(child:Text(s,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700))),if(n!=null)Text(n.toString(),style:const TextStyle(fontWeight:FontWeight.w900,color:_o))]))));
+ static const _storageKey='nook_owner_workspace_v1';
+ @override void initState(){super.initState();_restoreWorkspace();}
+ Future<void> _restoreWorkspace()async{
+  try{
+   final prefs=await SharedPreferences.getInstance();
+   final raw=prefs.getString(_storageKey);
+   if(raw!=null){
+    final data=jsonDecode(raw) as Map<String,dynamic>;
+    void restore(String key,List<Map<String,String>> target){
+     final values=data[key];
+     if(values is List){target.addAll(values.whereType<Map>().map((e)=>e.map((k,v)=>MapEntry(k.toString(),v.toString()))));}
+    }
+    restore('properties',properties);restore('tenants',tenants);
+    restore('requests',requests);restore('complaints',complaints);
+    restore('payments',payments);restore('advances',advances);
+    restore('announcements',announcements);
+   }
+  }catch(_){/* Keep the dashboard usable if a local cache is damaged. */}
+  if(mounted)setState(()=>_loading=false);
+ }
+ Future<void> _saveWorkspace()async{
+  final prefs=await SharedPreferences.getInstance();
+  await prefs.setString(_storageKey,jsonEncode({
+   'properties':properties,'tenants':tenants,'requests':requests,
+   'complaints':complaints,'payments':payments,'advances':advances,
+   'announcements':announcements,
+  }));
+ }
+ void _changed(){if(mounted)setState((){});_saveWorkspace();}
+ void searchFeatures()=>showSearch(context:context,delegate:_NookFeatureSearch(open));
+ void open(String title)=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_FeaturePage(title:title,properties:properties,tenants:tenants,requests:requests,complaints:complaints,payments:payments,advances:advances,announcements:announcements,changed:_changed)));
+ @override Widget build(BuildContext context)=>Scaffold(backgroundColor:_bg,body:_loading?const Center(child:CircularProgressIndicator(color:_o)):SafeArea(child:switch(tab){0=>home(),1=>propertiesPage(),2=>financePage(),3=>operationsPage(),_=>profile()}),bottomNavigationBar:NavigationBar(backgroundColor:Colors.white,indicatorColor:const Color(0xFFFFE5D2),labelTextStyle:WidgetStateProperty.resolveWith((states)=>TextStyle(color:states.contains(WidgetState.selected)?_o:_muted,fontWeight:FontWeight.w700,fontSize:10)),selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const [NavigationDestination(icon:Icon(Icons.grid_view_rounded),label:'Home'),NavigationDestination(icon:Icon(Icons.apartment_rounded),label:'Properties'),NavigationDestination(icon:Icon(Icons.payments_outlined),label:'Finance'),NavigationDestination(icon:Icon(Icons.tune_rounded),label:'Operations'),NavigationDestination(icon:Icon(Icons.person_outline),label:'Profile')]));
+ Widget _sectionHeader(String title,String subtitle)=>Padding(padding:const EdgeInsets.only(bottom:16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(color:_ink,fontSize:25,fontWeight:FontWeight.w900,letterSpacing:-.6)),const SizedBox(height:5),Text(subtitle,style:const TextStyle(color:_muted,fontSize:12))]));
+ Widget _moduleTile(String title,String subtitle,IconData icon,VoidCallback action)=>Container(margin:const EdgeInsets.only(bottom:10),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(16),border:Border.all(color:_line)),child:ListTile(contentPadding:const EdgeInsets.symmetric(horizontal:14,vertical:5),leading:Container(width:42,height:42,decoration:BoxDecoration(color:const Color(0xFFFFF0E5),borderRadius:BorderRadius.circular(13)),child:Icon(icon,color:_o)),title:Text(title,style:const TextStyle(color:_ink,fontWeight:FontWeight.w800,fontSize:13)),subtitle:Text(subtitle,style:const TextStyle(color:_muted,fontSize:11)),trailing:const Icon(Icons.arrow_forward_ios_rounded,size:15,color:_muted),onTap:action));
+ Widget propertiesPage()=>ListView(padding:const EdgeInsets.fromLTRB(18,18,18,28),children:[_sectionHeader('Properties','Manage every rental space from one place.'),Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:const Color(0xFFFFEBDD),borderRadius:BorderRadius.circular(18)),child:Row(children:[const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Your portfolio',style:TextStyle(color:_ink,fontWeight:FontWeight.w800,fontSize:16)),SizedBox(height:4),Text('Add properties, organise units and track occupancy.',style:TextStyle(color:_muted,fontSize:11))])),FilledButton.icon(onPressed:()=>open('Add Property'),style:FilledButton.styleFrom(backgroundColor:_o),icon:const Icon(Icons.add,size:17),label:const Text('Add'))])),const SizedBox(height:16),_moduleTile('All properties','${properties.length} properties in your portfolio',Icons.apartment,()=>open('Add Property')),_moduleTile('Units & availability','Rooms, flats, beds and vacant spaces',Icons.meeting_room,()=>open('Property Units')),_moduleTile('Tenant directory','${tenants.length} active tenant records',Icons.groups_rounded,()=>open('Tenant List')),_moduleTile('Joining requests','Review and approve tenant requests',Icons.person_add_alt_1,()=>open('New Tenant'))]);
+ Widget financePage()=>ListView(padding:const EdgeInsets.fromLTRB(18,18,18,28),children:[_sectionHeader('Finance','Bills, rent collection and payment records.'),_moduleTile('Make Bill','Create monthly rent + electricity bills',Icons.receipt_long,()=>open('Make Bill')),_moduleTile('Pending Rent','Track outstanding tenant dues',Icons.pending_actions,()=>open('Pending Rent')),_moduleTile('Recent Payments','Review tenant payment submissions',Icons.payments_outlined,()=>open('Recent Payments')),_moduleTile('Monthly Rent','View month-wise income history',Icons.calendar_month,()=>open('Monthly Rent')),_moduleTile('Advance Payments','Record and adjust tenant advances',Icons.account_balance_wallet,()=>open('Advance Payment'))]);
+ Widget operationsPage()=>ListView(padding:const EdgeInsets.fromLTRB(18,18,18,28),children:[_sectionHeader('Operations','Daily tenant communication and property operations.'),_moduleTile('Tenant management','Tenant details, units and status',Icons.people_alt,()=>open('Tenant List')),_moduleTile('Complaints & maintenance','Review and track reported issues',Icons.handyman,()=>open('Complaints')),_moduleTile('Announcements','Prepare updates for your tenants',Icons.campaign,()=>open('Announcement')),_moduleTile('Notifications','Activity and important reminders',Icons.notifications_active,()=>open('Notifications')),_moduleTile('Documents & agreements','Keep rental documents organised',Icons.folder_copy,()=>open('Documents')),_moduleTile('NOOK ecosystem','Discover, Services, Intelligence and Admin workspaces',Icons.apps_rounded,()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const NookPlatformModules()))) ]);
+ Widget home()=>ListView(padding:const EdgeInsets.fromLTRB(18,12,18,30),children:[
+ Row(children:[const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[SizedBox(width:154,height:42,child:CustomPaint(painter:NookWordmarkPainter())),Text('Every space. One place.',style:TextStyle(color:_muted,fontSize:10,fontWeight:FontWeight.w500))])),IconButton(onPressed:()=>open('Notifications'),icon:const Icon(Icons.notifications_none_rounded,color:_ink,size:25)),InkWell(onTap:()=>setState(()=>tab=4),borderRadius:BorderRadius.circular(30),child:const CircleAvatar(radius:21,backgroundColor:Color(0xFFFFE5D2),child:Icon(Icons.person_rounded,color:_ink,size:23)))]),
+ const SizedBox(height:18),_paymentHero(),
+ const SizedBox(height:25),Row(children:[const Expanded(child:Text('Quick Actions',style:TextStyle(color:_ink,fontSize:21,fontWeight:FontWeight.w900,letterSpacing:-.5))),TextButton(onPressed:()=>setState(()=>tab=3),child:const Text('See all',style:TextStyle(color:_o,fontWeight:FontWeight.w700)))]),
+ const SizedBox(height:8),Row(children:[Expanded(child:_quickAction('Add Tenant',Icons.person_add_alt_1,Color(0xFFFFE7D8),()=>open('New Tenant'))),const SizedBox(width:10),Expanded(child:_quickAction('Add Unit',Icons.add_home_work_rounded,Color(0xFFFFF0DF),()=>open('Property Units'))),const SizedBox(width:10),Expanded(child:_quickAction('Payment',Icons.account_balance_wallet_rounded,Color(0xFFFFE7D8),()=>open('Recent Payments'))),const SizedBox(width:10),Expanded(child:_quickAction('Add Lease',Icons.edit_document,Color(0xFFF2EEE9),()=>open('Documents')))]),
+ const SizedBox(height:27),Row(children:[const Expanded(child:Text('Overview',style:TextStyle(color:_ink,fontSize:22,fontWeight:FontWeight.w900,letterSpacing:-.5))),Container(padding:const EdgeInsets.symmetric(horizontal:12,vertical:8),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(22),border:Border.all(color:_line)),child:const Text('This Month',style:TextStyle(color:_muted,fontSize:11,fontWeight:FontWeight.w700)))]),
+ const SizedBox(height:13),GridView.count(crossAxisCount:2,shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisSpacing:12,mainAxisSpacing:12,childAspectRatio:1.13,children:[
+ _overviewCard('Total Properties',properties.length.toString(),'Managed properties',Icons.apartment_rounded,Color(0xFFFFE7D8),_o,()=>setState(()=>tab=1)),
+ _overviewCard('Active Tenants',tenants.length.toString(),'Tenant records',Icons.groups_rounded,Color(0xFFE8F4E8),Color(0xFF24834A),()=>open('Tenant List')),
+ _overviewCard('Pending Requests',requests.where((e)=>e['status']=='Pending approval').length.toString(),'Awaiting approval',Icons.assignment_outlined,Color(0xFFFFE7E7),Color(0xFFD94A4A),()=>open('New Tenant')),
+ _overviewCard('Rent Pending',_pendingRentCount().toString(),'Unpaid rent records',Icons.currency_rupee_rounded,Color(0xFFFFE7D8),_o,()=>open('Pending Rent'))]),
+ const SizedBox(height:23),Container(padding:const EdgeInsets.all(17),decoration:BoxDecoration(color:const Color(0xFFFFE4CF),borderRadius:BorderRadius.circular(20)),child:Row(children:[Container(width:43,height:43,decoration:BoxDecoration(color:Colors.white.withValues(alpha:.65),borderRadius:BorderRadius.circular(14)),child:const Icon(Icons.auto_awesome_rounded,color:_o)),const SizedBox(width:12),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Your property workspace',style:TextStyle(color:_ink,fontSize:14,fontWeight:FontWeight.w800)),SizedBox(height:3),Text('Manage tenants, bills and daily operations in one place.',style:TextStyle(color:_muted,fontSize:10))])),const Icon(Icons.arrow_forward_ios_rounded,color:_ink,size:15)])),
+ const SizedBox(height:22),const Text('More from your workspace',style:TextStyle(color:_ink,fontSize:18,fontWeight:FontWeight.w800)),const SizedBox(height:11),
+ GridView.count(crossAxisCount:2,shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisSpacing:10,mainAxisSpacing:10,childAspectRatio:3.1,children:[compact('Complaints',Icons.support_agent,complaints.length,()=>open('Complaints')),compact('Advance Payment',Icons.account_balance_wallet,null,()=>open('Advance Payment')),compact('Announcements',Icons.campaign,null,()=>open('Announcement')),compact('Add Property',Icons.add_home_work,null,()=>open('Add Property'))])
+ ]);
+ Widget _paymentHero()=>Container(height:190,clipBehavior:Clip.antiAlias,decoration:BoxDecoration(borderRadius:BorderRadius.circular(25),gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFFFF8A3D),Color(0xFFF07832),Color(0xFFE96A25)]),boxShadow:const [BoxShadow(color:Color(0x24F07832),blurRadius:18,offset:Offset(0,8))]),child:Stack(children:[Positioned(right:-36,top:-56,child:Container(width:190,height:190,decoration:BoxDecoration(color:Colors.white.withValues(alpha:.12),shape:BoxShape.circle))),Positioned(right:-18,bottom:-3,width:210,height:150,child:Image.asset('assets/nook_owner_hero_3d.jpg',fit:BoxFit.contain,alignment:Alignment.bottomRight,errorBuilder:(_,__,___)=>const SizedBox.shrink())),Padding(padding:const EdgeInsets.fromLTRB(20,20,14,18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Container(padding:const EdgeInsets.symmetric(horizontal:11,vertical:7),decoration:BoxDecoration(color:Colors.white.withValues(alpha:.18),borderRadius:BorderRadius.circular(22)),child:const Row(mainAxisSize:MainAxisSize.min,children:[Icon(Icons.account_balance_wallet_outlined,color:Colors.white,size:17),SizedBox(width:7),Text('Total Payments',style:TextStyle(color:Colors.white,fontSize:12,fontWeight:FontWeight.w700))])),const Spacer(),Text('₹${_totalPayments()}',style:const TextStyle(color:Colors.white,fontSize:34,fontWeight:FontWeight.w900,letterSpacing:-1.1)),const SizedBox(height:3),const Text('Recorded payments',style:TextStyle(color:Colors.white,fontSize:12,fontWeight:FontWeight.w500)),const SizedBox(height:9),const Row(children:[Icon(Icons.calendar_month_rounded,color:Colors.white,size:16),SizedBox(width:6),Text('This month',style:TextStyle(color:Colors.white,fontSize:11,fontWeight:FontWeight.w700))])]))]));
+ Widget _quickAction(String title,IconData icon,Color tint,VoidCallback action)=>InkWell(onTap:action,borderRadius:BorderRadius.circular(18),child:Column(children:[Container(height:66,width:double.infinity,decoration:BoxDecoration(color:tint,borderRadius:BorderRadius.circular(18)),child:Icon(icon,color:title=='Add Lease'?_ink:_o,size:27)),const SizedBox(height:8),Text(title,textAlign:TextAlign.center,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:_ink,fontSize:10,fontWeight:FontWeight.w700))]));
+ Widget _overviewCard(String title,String value,String subtitle,IconData icon,Color tint,Color iconColor,VoidCallback action)=>Material(color:Colors.white,borderRadius:BorderRadius.circular(19),child:InkWell(onTap:action,borderRadius:BorderRadius.circular(19),child:Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(borderRadius:BorderRadius.circular(19),border:Border.all(color:const Color(0xFFF3E8DE)),boxShadow:const [BoxShadow(color:Color(0x0A292521),blurRadius:12,offset:Offset(0,4))]),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(children:[Expanded(child:Text(title,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:_muted,fontSize:11,fontWeight:FontWeight.w700))),Container(width:35,height:35,decoration:BoxDecoration(color:tint,borderRadius:BorderRadius.circular(12)),child:Icon(icon,color:iconColor,size:19))]),const Spacer(),Text(value,style:const TextStyle(color:_ink,fontSize:27,fontWeight:FontWeight.w900,letterSpacing:-.7)),const SizedBox(height:3),Text(subtitle,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:_muted,fontSize:9))]))));
+ String _totalPayments(){final total=payments.fold<double>(0,(sum,p)=>sum+(double.tryParse((p['amount']??p['total']??'0').replaceAll(',','').replaceAll('₹','').trim())??0));return total.toStringAsFixed(0).replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'),(m)=>'\${m[1]},');}
+ int _pendingRentCount()=>tenants.where((t)=>t['rentStatus']=='Pending'||t['paymentStatus']=='Pending').length;
+ Widget compact(String s,IconData i,int? n,VoidCallback f)=>Material(color:Colors.white,borderRadius:BorderRadius.circular(14),child:InkWell(onTap:f,borderRadius:BorderRadius.circular(14),child:Container(padding:const EdgeInsets.symmetric(horizontal:11,vertical:9),decoration:BoxDecoration(borderRadius:BorderRadius.circular(14),border:Border.all(color:_line)),child:Row(children:[Icon(i,color:_o,size:17),const SizedBox(width:7),Expanded(child:Text(s,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w700,color:_ink))),if(n!=null)Container(padding:const EdgeInsets.symmetric(horizontal:6,vertical:3),decoration:BoxDecoration(color:const Color(0xFFFFF0E5),borderRadius:BorderRadius.circular(8)),child:Text(n.toString(),style:const TextStyle(fontSize:10,fontWeight:FontWeight.w900,color:_o))) ]))));
  Widget profile()=>ListView(padding:const EdgeInsets.all(20),children:[const Text('Owner Profile',style:TextStyle(fontSize:25,fontWeight:FontWeight.w800,color:_ink)),const SizedBox(height:20),const Center(child:CircleAvatar(radius:42,backgroundColor:Color(0xFFFFE5D2),child:Icon(Icons.person,color:_o,size:42))),const SizedBox(height:16),_profileRow(Icons.badge_outlined,'Full name','Add after account setup'),_profileRow(Icons.phone_outlined,'Mobile number','Not connected'),_profileRow(Icons.email_outlined,'Email address','Not connected'),_profileRow(Icons.fingerprint,'Owner UID','Generated after backend registration'),_profileRow(Icons.home_work_outlined,'Properties',properties.length.toString()),_profileRow(Icons.groups_outlined,'Active tenants',tenants.length.toString()),const Text('Profile details are demo placeholders until account and database integration.',style:TextStyle(color:_muted,fontSize:12))]);
  Widget _profileRow(IconData i,String title,String value)=>Container(margin:const EdgeInsets.only(bottom:9),padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(15),border:Border.all(color:_line)),child:Row(children:[Icon(i,color:_o),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(fontSize:11,color:_muted)),Text(value,style:const TextStyle(fontWeight:FontWeight.w700,color:_ink))]))]));
 }
@@ -37,6 +82,10 @@ class _FeaturePage extends StatefulWidget{
  @override State<_FeaturePage> createState()=>_FeaturePageState();
 }
 class _FeaturePageState extends State<_FeaturePage>{
+ int _billTab = 0;
+ final TextEditingController _tenantSearch = TextEditingController();
+ @override
+ void dispose() { _tenantSearch.dispose(); super.dispose(); }
  Future<String?> ask(String title,String hint,{bool number=false})async{final c=TextEditingController();final v=await showDialog<String>(context:context,builder:(x)=>AlertDialog(title:Text(title),content:TextField(controller:c,keyboardType:number?TextInputType.number:TextInputType.text,decoration:InputDecoration(hintText:hint)),actions:[TextButton(onPressed:()=>Navigator.pop(x),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(x,c.text.trim()),child:const Text('Save'))]));c.dispose();return v;}
  @override Widget build(BuildContext context){return Scaffold(backgroundColor:_bg,appBar:AppBar(backgroundColor:_bg,title:Text(widget.title)),floatingActionButton:fab(),body:content());}
  Widget? fab(){switch(widget.title){case 'Add Property':return FloatingActionButton.extended(onPressed:addProperty,backgroundColor:_o,foregroundColor:Colors.white,label:const Text('Add property'),icon:const Icon(Icons.add));case 'Announcement':return FloatingActionButton.extended(onPressed:announcement,backgroundColor:_o,foregroundColor:Colors.white,label:const Text('Create announcement'),icon:const Icon(Icons.send));case 'Advance Payment':return FloatingActionButton.extended(onPressed:advance,backgroundColor:_o,foregroundColor:Colors.white,label:const Text('Add advance'),icon:const Icon(Icons.add));default:return null;}}
@@ -44,22 +93,151 @@ class _FeaturePageState extends State<_FeaturePage>{
  Widget content(){if(widget.title=='Make Bill')return makeBill();if(widget.title=='Monthly Rent')return income();final rows=records();return ListView(padding:const EdgeInsets.all(16),children:[if(widget.title=='New Tenant')const Text('Joining-code requests for owner review.',style:TextStyle(color:_muted)),if(widget.title=='Announcement')const Text('Send an update to all tenants. WhatsApp API setup is required for delivery.',style:TextStyle(color:_muted)),if(rows.isEmpty)empty('No '+widget.title.toLowerCase()+' yet'),...rows.map(record)]);}
  Widget record(Map<String,String> e)=>Container(margin:const EdgeInsets.only(bottom:10),padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(14),border:Border.all(color:_line)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(e['name']??e['title']??'Record',style:const TextStyle(fontWeight:FontWeight.w800,fontSize:16)),if(e['unit']!=null)Text('Flat '+e['unit']!+' • UID: '+(e['uid']??'Pending backend UID'),style:const TextStyle(color:_muted,fontSize:12)),if(e['detail']!=null)Text(e['detail']!,style:const TextStyle(color:_muted)),if(e['attachment']!=null&&e['attachment']!='No attachment')Text('📎 '+e['attachment']!,style:const TextStyle(color:_o,fontSize:12)),if(e['amount']!=null)Text('₹'+e['amount']!,style:const TextStyle(color:_o,fontWeight:FontWeight.w800)),if(e['status']!=null)Text(e['status']!,style:const TextStyle(color:_o)),if(widget.title=='New Tenant'&&e['status']=='Pending approval')Wrap(children:[TextButton(onPressed:(){e['status']='Rejected';setState((){});},child:const Text('Reject')),FilledButton(onPressed:()async{final unit=await ask('Assign flat number','e.g. 101');if(unit==null||unit.isEmpty)return;final rent=await ask('Monthly rent','Amount in ₹',number:true);if(rent==null||rent.isEmpty)return;widget.tenants.add({'name':e['name']??'Tenant','unit':unit,'rent':rent,'due':rent,'uid':'Pending backend UID','phone':e['phone']??'','meter':'0','rate':'8','advance':'0'});e['unit']=unit;e['status']='Approved – demo';setState((){});widget.changed();},child:const Text('Approve & assign flat'))]),if(widget.title=='Recent Payments'&&e['status']=='Submitted')Wrap(children:[TextButton(onPressed:(){e['status']='Declined';setState((){});},child:const Text('Decline')),FilledButton(onPressed:(){e['status']='Approved';setState((){});},child:const Text('Approve'))])]));
  Widget makeBill()=>ListView(padding:const EdgeInsets.all(16),children:[
- const Text('Auto-created list • tenants due today (demo)',style:TextStyle(color:_muted)),
- ...widget.tenants.map((t)=>Card(color:Colors.white,child:ListTile(
-  leading:const CircleAvatar(child:Icon(Icons.person)),
-  title:Text(t['name']??''),
-  subtitle:Text('Flat ${t['unit']??'-'} • ${t['uid']??''}'),
-  trailing:TextButton(onPressed:()=>createBill(t),child:const Text('Create bill')),
- ))),
- const SizedBox(height:10),
- OutlinedButton.icon(onPressed:pickTenant,icon:const Icon(Icons.search),label:const Text('Manual: search/select tenant')),
+  const Text('Create and review monthly tenant bills.',
+    style:TextStyle(color:_muted)),
+  const SizedBox(height:14),
+  Container(padding:const EdgeInsets.all(4),
+    decoration:BoxDecoration(color:const Color(0xFFF1E7DE),
+      borderRadius:BorderRadius.circular(14)),
+    child:Row(children:[
+      Expanded(child:_billTabButton('Auto-Created / Pending',0)),
+      Expanded(child:_billTabButton('Manual',1)),
+    ])),
+  const SizedBox(height:16),
+  if(_billTab==0)...[
+    const Text('PENDING BILL LIST',
+      style:TextStyle(color:_muted,fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.2)),
+    const SizedBox(height:5),
+    const Text('Scheduled automatic generation will activate after backend setup. For now, create each pending bill manually from this list.',
+      style:TextStyle(color:_muted,fontSize:12)),
+    const SizedBox(height:12),
+    if(widget.tenants.where((t)=>t['billMonth']!='${DateTime.now().year}-${DateTime.now().month.toString().padLeft(2,'0')}').isEmpty)empty('All active tenants have a bill for this month.'),
+    ...widget.tenants.where((t)=>t['billMonth']!='${DateTime.now().year}-${DateTime.now().month.toString().padLeft(2,'0')}').map(_billTenantTile),
+  ] else ...[
+    const Text('MANUAL BILL CREATION',
+      style:TextStyle(color:_muted,fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.2)),
+    const SizedBox(height:10),
+    TextField(controller:_tenantSearch,
+      onChanged:(_)=>setState((){}),
+      decoration:InputDecoration(
+        hintText:'Search tenant, flat or room',
+        prefixIcon:const Icon(Icons.search,color:_o),
+        filled:true,fillColor:Colors.white,
+        border:OutlineInputBorder(borderRadius:BorderRadius.circular(14),
+          borderSide:const BorderSide(color:_line)))),
+    const SizedBox(height:12),
+    ...widget.tenants.where((t){
+      final q=_tenantSearch.text.trim().toLowerCase();
+      return q.isEmpty || ('${t['name']??''} ${t['unit']??''}').toLowerCase().contains(q);
+    }).map(_billTenantTile),
+    if(widget.tenants.isEmpty)empty('Add a tenant before creating a manual bill.'),
+  ],
  ]);
+ Widget _billTabButton(String label,int value)=>InkWell(
+  onTap:()=>setState(()=>_billTab=value),
+  borderRadius:BorderRadius.circular(11),
+  child:Container(padding:const EdgeInsets.symmetric(vertical:12,horizontal:5),
+   decoration:BoxDecoration(
+    color:_billTab==value?Colors.white:Colors.transparent,
+    borderRadius:BorderRadius.circular(11),
+    boxShadow:_billTab==value?[const BoxShadow(color:Color(0x12000000),blurRadius:6)]:[]),
+   child:Text(label,textAlign:TextAlign.center,
+    style:TextStyle(fontSize:11,fontWeight:FontWeight.w800,
+      color:_billTab==value?_o:_muted))));
+ Widget _billTenantTile(Map<String,String> t)=>Card(
+  color:Colors.white,elevation:0,
+  shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14),
+    side:const BorderSide(color:_line)),
+  child:ListTile(
+   leading:const CircleAvatar(backgroundColor:Color(0xFFFFF0E5),
+    child:Icon(Icons.person_outline,color:_o)),
+   title:Text(t['name']??'Tenant',
+    style:const TextStyle(fontWeight:FontWeight.w800,color:_ink)),
+   subtitle:Text('Unit ${t['unit']??'-'} • Monthly rent ₹${t['rent']??'0'}'),
+   trailing:TextButton(onPressed:()=>createBill(t),
+    child:const Text('Create bill')),
+  ));
  Future<void> pickTenant()async{if(widget.tenants.isEmpty)return;final t=await showDialog<Map<String,String>>(context:context,builder:(x)=>SimpleDialog(title:const Text('Select tenant'),children:widget.tenants.map((e)=>SimpleDialogOption(onPressed:()=>Navigator.pop(x,e),child:Text((e['name']??'')+' • '+(e['unit']??'')))).toList()));if(t!=null)createBill(t);}
- Future<void> createBill(Map<String,String> t)async{final cur=await ask('Current meter reading','Enter current reading',number:true);if(cur==null)return;final units=((int.tryParse(cur)??0)-(int.tryParse(t['meter']??'0')??0)).clamp(0,999999);final rate=int.tryParse(t['rate']??'8')??8;final rent=int.tryParse(t['rent']??'0')??0;final elec=units*rate;final total=rent+elec;final adv=int.tryParse(t['advance']??'0')??0;final used=adv.clamp(0,total);final payable=total-used;t['meter']=cur;t['advance']=(adv-used).toString();widget.payments.insert(0,{'name':t['name']??'','unit':t['unit']??'','uid':t['uid']??'','amount':payable.toString(),'status':payable==0?'Paid – advance adjusted':'Created – demo','detail':'Rent ₹'+rent.toString()+' + electricity '+units.toString()+' × ₹'+rate.toString()+'. Advance used ₹'+used.toString()+', remaining ₹'+(adv-used).toString()});setState((){});widget.changed();if(mounted)showDialog(context:context,builder:(x)=>AlertDialog(title:const Text('Bill created – demo'),content:Text('Total ₹'+total.toString()+'\nAdvance used ₹'+used.toString()+'\nPayable ₹'+payable.toString()+(payable==0?'\nPaid. No reminder required.':'\nWhatsApp sending is not connected.')),actions:[TextButton(onPressed:()=>Navigator.pop(x),child:const Text('Done'))]));}
+ Future<void> createBill(Map<String,String> t)async{
+  final now=DateTime.now();
+  final period='${now.year}-${now.month.toString().padLeft(2,'0')}';
+  if(t['billMonth']==period){
+    if(mounted)showDialog(context:context,builder:(x)=>AlertDialog(
+      title:const Text('Bill already created'),
+      content:const Text('A bill for this tenant already exists for the current month.'),
+      actions:[TextButton(onPressed:()=>Navigator.pop(x),child:const Text('OK'))]));
+    return;
+  }
+  final cur=await ask('Current meter reading','Enter current reading',number:true);
+  if(cur==null)return;
+  final current=int.tryParse(cur), previous=int.tryParse(t['meter']??'0');
+  if(current==null||current<0||previous==null||current<previous){
+    if(mounted)ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content:Text('Enter a valid meter reading equal to or higher than the previous reading.')));
+    return;
+  }
+  final rate=int.tryParse(t['rate']??'8')??8;
+  final rent=int.tryParse(t['rent']??'0')??0;
+  if(rate<0||rent<0){
+    if(mounted)ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content:Text('Rent and electricity rate cannot be negative.')));
+    return;
+  }
+  final units=current-previous;
+  final elec=units*rate;
+  final total=rent+elec;
+  final adv=int.tryParse(t['advance']??'0')??0;
+  final used=adv.clamp(0,total);
+  final payable=total-used;
+  final stamp=now.toIso8601String();
+  t['meter']=cur;
+  t['advance']=(adv-used).toString();
+  t['due']=payable.toString();
+  t['billMonth']=period;
+  widget.payments.insert(0,{
+    'name':t['name']??'','unit':t['unit']??'','uid':t['uid']??'',
+    'amount':payable.toString(),
+    'status':payable==0?'Paid – advance adjusted':'Created – demo',
+    'date':stamp.substring(0,10),'billMonth':period,
+    'detail':'Rent ₹$rent + electricity $units × ₹$rate. Advance used ₹$used; remaining advance ₹${adv-used}.',
+  });
+  setState((){});widget.changed();
+  if(mounted)showDialog(context:context,builder:(x)=>AlertDialog(
+    title:const Text('Bill created – demo'),
+    content:Text('Total ₹$total\nAdvance used ₹$used\nPayable ₹$payable'
+      +(payable==0?'\nFully covered by advance.':'\nWhatsApp sending is not connected.')),
+    actions:[TextButton(onPressed:()=>Navigator.pop(x),child:const Text('Done'))]));
+ }
  Widget income()=>_IncomeHistory(payments:widget.payments);
  int received()=>widget.payments.where((p)=>p['status']=='Approved').fold(0,(s,p)=>s+(int.tryParse(p['amount']??'0')??0));
  Widget metric(String s)=>Container(margin:const EdgeInsets.only(bottom:8),padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(12),border:Border.all(color:_line)),child:Row(children:[Expanded(child:Text(s)),Text('₹'+received().toString(),style:const TextStyle(fontWeight:FontWeight.w800))]));
- Future<void> addProperty()async{final n=await ask('Property name','e.g. Geeta Maa Residency');if(n==null||n.isEmpty)return;final city=await ask('City','City name');if(city==null)return;final initials=n.trim().split(RegExp(r'\\s+')).where((x)=>x.isNotEmpty).take(2).map((x)=>x[0].toUpperCase()).join();final code=initials+'-'+DateTime.now().millisecondsSinceEpoch.toString().substring(7);widget.properties.add({'name':n,'city':city,'code':code,'detail':'Property code: '+code});setState((){});widget.changed();}
+ Future<void> addProperty()async{
+  final n=await ask('Property name','e.g. Geeta Maa Residency');
+  if(n==null||n.trim().isEmpty)return;
+  final city=await ask('City','City name');
+  if(city==null||city.trim().isEmpty)return;
+  final address=await ask('Full address','House / street / area');
+  if(address==null||address.trim().isEmpty)return;
+  final rent=await ask('Default monthly rent (₹)','Enter amount',number:true);
+  if(rent==null||rent.trim().isEmpty)return;
+  final rentValue=int.tryParse(rent.trim());
+  if(rentValue==null||rentValue<0){
+    if(mounted)ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content:Text('Enter a valid non-negative rent amount.')));
+    return;
+  }
+  final initials=n.trim().split(RegExp(r'\\s+')).where((x)=>x.isNotEmpty)
+    .take(2).map((x)=>x[0].toUpperCase()).join();
+  final code='$initials-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
+  widget.properties.insert(0,{
+    'name':n.trim(),'city':city.trim(),'address':address.trim(),
+    'rent':rentValue.toString(),'code':code,
+    'detail':'$address, $city • Default rent ₹$rentValue • Property code: $code',
+  });
+  setState((){});widget.changed();
+  if(mounted)ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content:Text('Property added. Join code: $code')));
+}
  Future<void> announcement()async{final message=TextEditingController();String? attachment;final ok=await showDialog<bool>(context:context,builder:(x)=>StatefulBuilder(builder:(x,refresh)=>AlertDialog(title:const Text('Create announcement'),content:SizedBox(width:420,child:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:message,maxLines:4,decoration:const InputDecoration(hintText:'Write a message for tenants',border:OutlineInputBorder())),const SizedBox(height:12),OutlinedButton.icon(onPressed:()async{final result=await FilePicker.platform.pickFiles();if(result!=null){refresh(()=>attachment=result.files.single.name);}},icon:const Icon(Icons.attach_file),label:Text(attachment??'Attach photo or document')),if(attachment!=null)Text('Attached: $attachment',style:const TextStyle(fontSize:12,color:_muted))])),actions:[TextButton(onPressed:()=>Navigator.pop(x,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(x,true),child:const Text('Save'))])));if(ok==true&&message.text.trim().isNotEmpty){widget.announcements.insert(0,{'title':'Announcement','detail':message.text.trim(),'attachment':attachment??'No attachment','status':'Saved – WhatsApp not connected'});setState((){});widget.changed();}message.dispose();}
  Future<void> advance()async{if(widget.tenants.isEmpty){showDialog(context:context,builder:(x)=>AlertDialog(title:const Text('No tenants available'),content:const Text('Advance payment add karne se pehle New Tenant se tenant add karein.'),actions:[TextButton(onPressed:()=>Navigator.pop(x),child:const Text('OK'))]));return;}final t=await showDialog<Map<String,String>>(context:context,builder:(x)=>SimpleDialog(title:const Text('Select tenant'),children:widget.tenants.map((e)=>SimpleDialogOption(onPressed:()=>Navigator.pop(x,e),child:Text((e['name']??'')+' • Flat '+(e['unit']??'')))).toList()));if(t==null)return;final a=await ask('Advance amount','Amount in ₹',number:true);if(a==null||int.tryParse(a)==null)return;t['advance']=((int.tryParse(t['advance']??'0')??0)+int.parse(a)).toString();widget.advances.insert(0,{'name':t['name']??'','unit':t['unit']??'','amount':a,'status':'Advance receipt – demo'});setState((){});widget.changed();}
  Widget empty(String s)=>Container(padding:const EdgeInsets.all(24),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(14),border:Border.all(color:_line)),child:Text(s,textAlign:TextAlign.center,style:const TextStyle(color:_muted)));
@@ -126,4 +304,22 @@ class _MonthPayments extends StatelessWidget{
       ],
     ),
   );
+}
+
+class _NookFeatureSearch extends SearchDelegate<String?> {
+ final ValueChanged<String> onOpen;
+ _NookFeatureSearch(this.onOpen);
+ static const features=<String>[
+ 'Recent Payments','Monthly Rent','Pending Rent','Make Bill','New Tenant','Complaints','Tenant List','Advance Payment','Announcement','Add Property',
+ 'Security Deposit Management','Maintenance Management','Reports & Analytics','Tenant Exit Management','Meter History','Multiple Owner/Manager Access','Automatic Rent Reminders','Inventory Register','Help & Support Centre','Notification Centre','Digital Receipts','Activity Log','Account Security','Document Vault','Language Settings','Tenant History','Calendar & Events','Vacancy & Room Availability','Rental Agreement Management','Property Inspection','Expense & Profit Tracking','Tenant Self-Service Portal','Property Listing & Leads','Lead Management CRM','Smart Insights','Partial Payments & Payment Plans','Late Fee & Grace Period Rules','Bank Reconciliation','Owner Statements','Tenant Application & Screening','Digital Agreement Signing','Visitor & Delivery Management','Parking & Key Register','Staff Attendance & Shift Roster','Vendor Contracts','Purchase Requests','Amenity Booking','Polls & Resident Feedback','Accounting Export'
+ ];
+ @override List<Widget> buildActions(BuildContext context)=>[if(query.isNotEmpty)IconButton(onPressed:()=>query='',icon:const Icon(Icons.close_rounded))];
+ @override Widget buildLeading(BuildContext context)=>IconButton(onPressed:()=>close(context,null),icon:const Icon(Icons.arrow_back_rounded));
+ @override Widget buildResults(BuildContext context)=>_results(context);
+ @override Widget buildSuggestions(BuildContext context)=>_results(context);
+ Widget _results(BuildContext context){final q=query.trim().toLowerCase();final matches=features.where((s)=>q.isEmpty||s.toLowerCase().contains(q)).toList();return ListView(padding:const EdgeInsets.fromLTRB(16,8,16,24),children:[
+ if(q.isEmpty)const Padding(padding:EdgeInsets.only(bottom:12),child:Text('Find a feature and jump straight to it.',style:TextStyle(color:_muted))),
+ if(matches.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Text('No matching feature found. Try another keyword.',textAlign:TextAlign.center,style:TextStyle(color:_muted))),
+ ...matches.map((s)=>ListTile(leading:const CircleAvatar(backgroundColor:Color(0xFFFFF0E5),child:Icon(Icons.bolt_rounded,color:_o)),title:Text(s,style:const TextStyle(color:_ink,fontWeight:FontWeight.w700)),trailing:const Icon(Icons.arrow_forward_ios_rounded,size:15,color:_muted),onTap:(){close(context,s);onOpen(s);}))
+ ]);}
 }

@@ -2,7 +2,7 @@ name: Deploy NOOK Web Preview
 
 on:
   push:
-    branches: [main]
+    branches: [main, implementation/core-features]
   workflow_dispatch:
 
 permissions:

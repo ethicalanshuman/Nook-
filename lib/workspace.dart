@@ -1,9 +1,13 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'residential_dashboard.dart';
+import 'tenant_workspace.dart';
+import 'nook_wordmark.dart';
 
-const _orange = Color(0xFFFF6B00);
-const _cream = Color(0xFFFFF8F1);
-const _ink = Color(0xFF171514);
+const _orange = Color(0xFFF07832);
+const _cream = Color(0xFFFFF8EF);
+const _ink = Color(0xFF292521);
 const _muted = Color(0xFF706A67);
 const _line = Color(0xFFF0DCCB);
 
@@ -17,7 +21,43 @@ class TenantJoinRequest {
 
 class NookJoinRequests {
   static final List<TenantJoinRequest> requests = [];
-  static void add(TenantJoinRequest request) => requests.add(request);
+  static const _key = 'nook_join_requests_v1';
+  static Future<void> load() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_key);
+    if (raw == null || raw.isEmpty) return;
+    try {
+      final rows = jsonDecode(raw) as List<dynamic>;
+      requests
+        ..clear()
+        ..addAll(rows.map((item) {
+          final data = Map<String, dynamic>.from(item as Map);
+          final request = TenantJoinRequest(
+            name: data['name'] ?? '', email: data['email'] ?? '',
+            phone: data['phone'] ?? '', city: data['city'] ?? '',
+            buildingCode: data['buildingCode'] ?? '');
+          request.status = data['status'] ?? 'Pending approval';
+          request.tenancy = Map<String, String>.from(
+            (data['tenancy'] as Map?)?.map((k, v) => MapEntry('$k', '$v')) ?? {});
+          return request;
+        }));
+    } catch (_) {
+      // Keep the app usable if an older local cache is malformed.
+    }
+  }
+  static Future<void> _save() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_key, jsonEncode(requests.map((r) => {
+      'name': r.name, 'email': r.email, 'phone': r.phone,
+      'city': r.city, 'buildingCode': r.buildingCode,
+      'status': r.status, 'tenancy': r.tenancy,
+    }).toList()));
+  }
+  static void add(TenantJoinRequest request) {
+    requests.add(request);
+    _save();
+  }
+  static void changed() => _save();
 }
 
 class OwnerDashboardScreen extends StatelessWidget {
@@ -48,13 +88,13 @@ class _JoiningRequestsPage extends StatelessWidget {
           const SizedBox(height: 6),
           Text(r.status, style: const TextStyle(color: _orange, fontWeight: FontWeight.w700)),
           if (r.status == 'Pending approval') Row(children: [
-            TextButton(onPressed: () { r.status = 'Rejected'; onChanged(); },
+            TextButton(onPressed: () { r.status = 'Rejected'; NookJoinRequests.changed(); onChanged(); },
               child: const Text('Reject', style: TextStyle(color: Colors.red))),
             const Spacer(),
             FilledButton(onPressed: () async {
               final details = await Navigator.push<Map<String,String>>(context,
                 MaterialPageRoute(builder: (_) => _TenantApprovalDetails(request: r)));
-              if (details != null) { r.tenancy = details; r.status = 'Active tenant'; onChanged(); }
+              if (details != null) { r.tenancy = details; r.status = 'Active tenant'; NookJoinRequests.changed(); onChanged(); }
             }, style: FilledButton.styleFrom(backgroundColor: _orange),
               child: const Text('Confirm & add details')),
           ]),
@@ -156,33 +196,174 @@ class TenantDashboardScreen extends StatefulWidget {
 class _TenantDashboardScreenState extends State<TenantDashboardScreen> {
   int _tab = 0;
   String _query = '';
+
+  void _searchTenantFeatures() {
+    showSearch<String?>(
+      context: context,
+      delegate: _TenantFeatureSearch(),
+    ).then((selection) {
+      if (!mounted || selection == null) return;
+      final normalized = selection.toLowerCase();
+      if (normalized.contains('booking')) {
+        setState(() => _tab = 1);
+      } else if (normalized.contains('payment') || normalized.contains('receipt') || normalized.contains('rent')) {
+        setState(() => _tab = 2);
+      } else if (normalized.contains('profile') || normalized.contains('account')) {
+        setState(() => _tab = 3);
+      } else if (normalized.contains('explore') || normalized.contains('room') ||
+          normalized.contains('hostel') || normalized.contains('shop') ||
+          normalized.contains('office') || normalized.contains('pg')) {
+        setState(() {
+          _tab = 0;
+          _query = normalized.contains('explore') ? '' : selection;
+        });
+      } else {
+        Navigator.push(context, MaterialPageRoute(builder: (_) => _SimpleSection(
+          title: selection,
+          subtitle: 'This NOOK feature will open here as its workflow is connected.',
+          icon: Icons.grid_view_rounded,
+        )));
+      }
+    });
+  }
   @override
   Widget build(BuildContext context) {
     final pages = [
-      ListView(padding: const EdgeInsets.all(20), children: [
-        const Text('NOOK', style: TextStyle(color: _orange, fontSize: 25, fontWeight: FontWeight.w900)),
-        const Text('Find a place that feels like yours.', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: _ink)),
+      ListView(padding: const EdgeInsets.fromLTRB(18, 14, 18, 28), children: [
+        Row(children: [
+          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SizedBox(width: 142, height: 38, child: CustomPaint(painter: NookWordmarkPainter())),
+            Text('Every space. One place.', style: TextStyle(color: _muted, fontSize: 10, fontWeight: FontWeight.w600)),
+          ])),
+          IconButton(onPressed: _searchTenantFeatures, tooltip: 'Search NOOK', icon: const Icon(Icons.search_rounded, color: _ink)),
+          IconButton(onPressed: () => setState(() => _tab = 3), tooltip: 'Profile', icon: const CircleAvatar(backgroundColor: _ink, child: Icon(Icons.person_outline, color: _cream))),
+        ]),
+        const SizedBox(height: 16),
+        Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF07832), Color(0xFFE96A25)]),
+          boxShadow: const [BoxShadow(color: Color(0x29292521), blurRadius: 18, offset: Offset(0, 8))]),
+          child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('FIND YOUR NEXT ADDRESS', style: TextStyle(color: Color(0xFFFFF0E5), fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.7)),
+            SizedBox(height: 12),
+            Text('A space that\nfeels like yours.', style: TextStyle(color: _cream, fontSize: 28, height: 1.08, fontWeight: FontWeight.w800, letterSpacing: -.6)),
+            SizedBox(height: 8),
+            Text('Explore places to live, stay and work.', style: TextStyle(color: Color(0xFFFFF2E8), fontSize: 12)),
+          ])),
         const SizedBox(height: 18),
-        TextField(onChanged: (v) => setState(() => _query = v), decoration: InputDecoration(prefixIcon: const Icon(Icons.search, color: _orange), hintText: 'Search by city or property', filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)))),
-        const SizedBox(height: 20), const Text('Explore stays', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        TextField(onChanged: (v) => setState(() => _query = v), decoration: InputDecoration(
+          prefixIcon: const Icon(Icons.search, color: _orange), hintText: 'Search city or property',
+          filled: true, fillColor: Colors.white, contentPadding: const EdgeInsets.symmetric(vertical: 17),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: _line)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: _orange, width: 1.5)))),
+        const SizedBox(height: 24),
+        const Row(children: [Expanded(child: Text('Explore categories', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: _ink))), Text('DISCOVER', style: TextStyle(color: _muted, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.4))]),
+        const SizedBox(height: 12),
+        if (_query.isEmpty || 'rooms flats independent rental spaces'.contains(_query.toLowerCase()))
+          _browseCard('Rooms & Flats', 'Independent rental spaces', Icons.apartment, () => setState(() => _query = 'Rooms & Flats')),
+        if (_query.isEmpty || 'hostels pgs hostel choose room bed'.contains(_query.toLowerCase()))
+          _browseCard('Hostels & PGs', 'Choose a room or a bed', Icons.bed, () => setState(() => _query = 'Hostels & PGs')),
+        if (_query.isEmpty || 'shops offices business spaces'.contains(_query.toLowerCase()))
+          _browseCard('Shops & Offices', 'Spaces for your business', Icons.storefront, () => setState(() => _query = 'Shops & Offices')),
+        if (_query.isNotEmpty && !'rooms flats independent rental spaces hostels pgs hostel choose room bed shops offices business spaces'.contains(_query.toLowerCase()))
+          Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: _line)), child: const Text('No matching category found. Try Rooms, Hostels, PGs, Shops or Offices.', style: TextStyle(color: _muted))),
         const SizedBox(height: 10),
-        _browseCard('Rooms & Flats', 'Independent rental spaces', Icons.apartment),
-        _browseCard('Hostels & PGs', 'Choose a room or a bed', Icons.bed),
-        _browseCard('Shops & Offices', 'Spaces for your business', Icons.storefront),
-        const SizedBox(height: 12), const Text('Listings will appear here when owners publish properties.', style: TextStyle(color: _muted)),
+        const Text('Live property listings will appear here when owners publish and verify their properties.', style: TextStyle(color: _muted, fontSize: 12)),
       ]),
-      const _SimpleSection(title: 'My bookings', subtitle: 'Your booking requests and stay details will appear here.', icon: Icons.calendar_month),
-      const _SimpleSection(title: 'Payments', subtitle: 'View rent dues, payment history and receipts.', icon: Icons.receipt_long),
-      const _SimpleSection(title: 'Profile', subtitle: 'Manage your tenant details and preferences.', icon: Icons.person),
+      const TenantWorkspaceSection(type: 'Bookings'),
+      const TenantWorkspaceSection(type: 'Payments'),
+      const TenantWorkspaceSection(type: 'Profile'),
     ];
-    return Scaffold(backgroundColor: _cream, body: SafeArea(child: pages[_tab]), bottomNavigationBar: NavigationBar(backgroundColor: Colors.white, indicatorColor: const Color(0xFFFFE5D2), selectedIndex: _tab, onDestinationSelected: (v) => setState(() => _tab = v), destinations: const [
+    return Scaffold(backgroundColor: _cream, body: SafeArea(child: pages[_tab]), bottomNavigationBar: NavigationBar(elevation: 10, backgroundColor: Colors.white, indicatorColor: const Color(0xFFFFE5D2), labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(color: states.contains(WidgetState.selected) ? _orange : _muted, fontWeight: FontWeight.w700, fontSize: 11)), selectedIndex: _tab, onDestinationSelected: (v) => setState(() => _tab = v), destinations: const [
       NavigationDestination(icon: Icon(Icons.search), label: 'Explore'),
       NavigationDestination(icon: Icon(Icons.calendar_month), label: 'Bookings'),
       NavigationDestination(icon: Icon(Icons.payments), label: 'Payments'),
       NavigationDestination(icon: Icon(Icons.person_outline), label: 'Profile'),
     ]));
   }
-  Widget _browseCard(String title, String sub, IconData icon) => Container(margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: _line)), child: Row(children: [CircleAvatar(backgroundColor: const Color(0xFFFFE5D2), child: Icon(icon, color: _orange)), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: const TextStyle(fontWeight: FontWeight.w800, color: _ink)), Text(sub, style: const TextStyle(color: _muted, fontSize: 12))])), const Icon(Icons.arrow_forward_ios, size: 16, color: _muted)]));
+  Widget _browseCard(String title, String sub, IconData icon, VoidCallback onTap) => Material(
+    color: Colors.white, borderRadius: BorderRadius.circular(18),
+    child: InkWell(
+      onTap: onTap, borderRadius: BorderRadius.circular(18),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 11), padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: _line), boxShadow: const [BoxShadow(color: Color(0x0D292521), blurRadius: 12, offset: Offset(0, 4))]),
+        child: Row(children: [
+          Container(width: 48, height: 48, decoration: BoxDecoration(color: const Color(0xFFFFF0E5), borderRadius: BorderRadius.circular(15)), child: Icon(icon, color: _orange, size: 23)),
+          const SizedBox(width: 13),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w800, color: _ink, fontSize: 14)),
+            const SizedBox(height: 3), Text(sub, style: const TextStyle(color: _muted, fontSize: 11)),
+          ])),
+          const Icon(Icons.arrow_outward_rounded, size: 18, color: _muted),
+        ]),
+      ),
+    ),
+  );
+}
+
+
+class _TenantFeatureSearch extends SearchDelegate<String?> {
+  final List<String> _features = const [
+    'Explore properties', 'Rooms & Flats', 'Hostels & PGs',
+    'Shops & Offices', 'My Bookings', 'Booking History',
+    'Rent Payments', 'Payment History', 'Digital Receipts',
+    'Complaints', 'Maintenance Requests', 'Announcements',
+    'NOOK Services', 'Electrician', 'Plumber', 'Cleaning',
+    'Rental Agreement', 'Documents', 'Notifications',
+    'Profile', 'Account Settings', 'Help & Support',
+  ];
+
+  @override
+  String get searchFieldLabel => 'Search any feature or action';
+
+  @override
+  List<Widget> buildActions(BuildContext context) => [
+    if (query.isNotEmpty)
+      IconButton(onPressed: () => query = '', icon: const Icon(Icons.clear_rounded)),
+  ];
+
+  @override
+  Widget buildLeading(BuildContext context) => IconButton(
+    onPressed: () => close(context, null),
+    icon: const Icon(Icons.arrow_back_rounded),
+  );
+
+  @override
+  Widget buildResults(BuildContext context) => _results();
+
+  @override
+  Widget buildSuggestions(BuildContext context) => _results();
+
+  Widget _results() {
+    final q = query.trim().toLowerCase();
+    final matches = _features.where((feature) =>
+      q.isEmpty || feature.toLowerCase().contains(q)).toList();
+    if (matches.isEmpty) {
+      return const Center(child: Text('No matching feature found.',
+        style: TextStyle(color: _muted)));
+    }
+    return ListView.separated(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      itemCount: matches.length,
+      separatorBuilder: (_, __) => const Divider(height: 1, indent: 58),
+      itemBuilder: (context, index) {
+        final feature = matches[index];
+        return ListTile(
+          leading: const CircleAvatar(
+            backgroundColor: Color(0xFFFFF0E5),
+            child: Icon(Icons.grid_view_rounded, color: _orange, size: 20),
+          ),
+          title: Text(feature, style: const TextStyle(
+            color: _ink, fontWeight: FontWeight.w700)),
+          trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 15,
+            color: _muted),
+          onTap: () => close(context, feature),
+        );
+      },
+    );
+  }
 }
 
 class _SimpleSection extends StatelessWidget {

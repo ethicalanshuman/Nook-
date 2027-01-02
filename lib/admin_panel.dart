@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-const _o = Color(0xFFFF6B00), _bg = Color(0xFFFFF8F1), _ink = Color(0xFF171514), _muted = Color(0xFF706A67), _line = Color(0xFFF0DCCB);
+const _o = Color(0xFFF07832), _bg = Color(0xFFFFF8EF), _ink = Color(0xFF292521), _muted = Color(0xFF706A67), _line = Color(0xFFF0DCCB);
 
 class NookAdminScreen extends StatefulWidget {
   const NookAdminScreen({super.key});
@@ -26,6 +28,53 @@ class _NookAdminScreenState extends State<NookAdminScreen> {
     {'name':'NK-1001 • The Urban Nest PG','detail':'Tenant: Meera Singh','status':'Requested'},
     {'name':'NK-1002 • Sunrise Residency','detail':'Tenant: Dev Patel','status':'Confirmed'},
   ];
+
+  static const _storageKey = 'nook_admin_preview_v1';
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreRecords();
+  }
+
+  Future<void> _restoreRecords() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_storageKey);
+      if (raw == null) return;
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      if (!mounted) return;
+      setState(() {
+        _restoreList(properties, data['properties']);
+        _restoreList(users, data['users']);
+        _restoreList(bookings, data['bookings']);
+      });
+    } catch (_) {
+      // Keep the preview usable if cached data is unavailable.
+    }
+  }
+
+  void _restoreList(List<Map<String,String>> target, dynamic value) {
+    if (value is! List) return;
+    target
+      ..clear()
+      ..addAll(value.whereType<Map>().map((row) => row.map(
+        (key, item) => MapEntry(key.toString(), item.toString()))));
+  }
+
+  Future<void> _saveRecords() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_storageKey, jsonEncode({
+      'properties': properties,
+      'users': users,
+      'bookings': bookings,
+    }));
+  }
+
+  void _changeStatus(Map<String,String> record, String value) {
+    setState(() => record['status'] = value);
+    _saveRecords();
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(backgroundColor:_bg,body:SafeArea(child:LayoutBuilder(builder:(context,c){
@@ -60,7 +109,7 @@ class _NookAdminScreenState extends State<NookAdminScreen> {
   Widget _notice()=>Container(padding:const EdgeInsets.all(13),decoration:BoxDecoration(color:const Color(0xFFFFF0E5),borderRadius:BorderRadius.circular(12)),child:const Text('Preview environment: all metrics and records are sample data. Live records require the production backend and database.',style:TextStyle(color:_ink,fontSize:12)));
   Widget _overview()=>_page([
     _heading('Good morning, Admin','Your NOOK platform at a glance.'),
-    Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(borderRadius:BorderRadius.circular(20),gradient:const LinearGradient(colors:[_o,Color(0xFFFF914D)])),child:const Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('PLATFORM OPERATIONS',style:TextStyle(color:Colors.white70,fontWeight:FontWeight.w700)),SizedBox(height:8),Text('Every space. One place.',style:TextStyle(color:Colors.white,fontSize:22,fontWeight:FontWeight.w900)),Text('Manage listings, people and platform activity.',style:TextStyle(color:Colors.white))])),Icon(Icons.apartment_rounded,color:Colors.white,size:58)])),
+    Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(borderRadius:BorderRadius.circular(20),color:const Color(0xFFFFE5D2),border:Border.all(color:const Color(0xFFF5D0B5))),child:const Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('PLATFORM OPERATIONS',style:TextStyle(color:_o,fontWeight:FontWeight.w800,letterSpacing:1)),SizedBox(height:8),Text('Every space. One place.',style:TextStyle(color:_ink,fontSize:22,fontWeight:FontWeight.w900)),Text('Manage listings, people and platform activity.',style:TextStyle(color:_muted))])),Icon(Icons.apartment_rounded,color:_o,size:58)])),
     const SizedBox(height:18),
     Wrap(spacing:12,runSpacing:12,children:[
       _metric('Owners','128',Icons.business),_metric('Tenants','864',Icons.people),_metric('Listings','246',Icons.home_work),_metric('Bookings','93',Icons.calendar_month),_metric('Gross payments','₹4.8L',Icons.currency_rupee),_metric('Open reports','7',Icons.flag),
@@ -73,7 +122,7 @@ class _NookAdminScreenState extends State<NookAdminScreen> {
   ]);
   Widget _metric(String title,String value,IconData icon)=>SizedBox(width:190,child:Container(padding:const EdgeInsets.all(15),decoration:BoxDecoration(color:Colors.white,border:Border.all(color:_line),borderRadius:BorderRadius.circular(16)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:_o),const SizedBox(height:10),Text(value,style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900,color:_ink)),Text(title,style:const TextStyle(color:_muted,fontWeight:FontWeight.w600)),const Text('Sample data',style:TextStyle(color:_muted,fontSize:10))])));
   Widget _shortcut(String title,String sub,IconData icon,int destination)=>Card(elevation:0,color:Colors.white,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14),side:const BorderSide(color:_line)),child:ListTile(leading:CircleAvatar(backgroundColor:const Color(0xFFFFF0E5),child:Icon(icon,color:_o)),title:Text(title,style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text(sub),trailing:const Icon(Icons.chevron_right),onTap:()=>setState(()=>tab=destination)));
-  Widget _records(String title,String sub,List<Map<String,String>> records)=>_page([_heading(title,sub),_notice(),const SizedBox(height:12),...records.map((r)=>Card(elevation:0,color:Colors.white,margin:const EdgeInsets.only(bottom:10),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14),side:const BorderSide(color:_line)),child:ListTile(leading:const CircleAvatar(backgroundColor:Color(0xFFFFEBDD),child:Icon(Icons.domain,color:_o)),title:Text(r['name']!,style:const TextStyle(fontWeight:FontWeight.w800,color:_ink)),subtitle:Text(r['detail']!+'\nStatus: '+r['status']!,style:const TextStyle(color:_muted,height:1.5)),isThreeLine:true,trailing:PopupMenuButton<String>(onSelected:(v)=>setState(()=>r['status']=v),itemBuilder:(_)=>['Active','Approved','Pending review','Under review','Suspended','Rejected','Requested','Confirmed','Cancelled'].map((s)=>PopupMenuItem(value:s,child:Text(s))).toList()))))]);
+  Widget _records(String title,String sub,List<Map<String,String>> records)=>_page([_heading(title,sub),_notice(),const SizedBox(height:12),...records.map((r)=>Card(elevation:0,color:Colors.white,margin:const EdgeInsets.only(bottom:10),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14),side:const BorderSide(color:_line)),child:ListTile(leading:const CircleAvatar(backgroundColor:Color(0xFFFFEBDD),child:Icon(Icons.domain,color:_o)),title:Text(r['name']!,style:const TextStyle(fontWeight:FontWeight.w800,color:_ink)),subtitle:Text(r['detail']!+'\nStatus: '+r['status']!,style:const TextStyle(color:_muted,height:1.5)),isThreeLine:true,trailing:PopupMenuButton<String>(onSelected:(v)=>_changeStatus(r,v),itemBuilder:(_)=>['Active','Approved','Pending review','Under review','Suspended','Rejected','Requested','Confirmed','Cancelled'].map((s)=>PopupMenuItem(value:s,child:Text(s))).toList()))))]);
   Widget _finance()=>_page([_heading('Finance overview','Payment reporting and reconciliation workspace.'),Wrap(spacing:12,runSpacing:12,children:[_metric('Collected','₹4,80,000',Icons.savings),_metric('Pending','₹72,500',Icons.hourglass_bottom),_metric('Refund queue','₹8,200',Icons.currency_exchange)]),const SizedBox(height:16),_notice(),_shortcut('Gateway connection','Not connected — configure after provider approval',Icons.account_balance,4),_shortcut('Settlement reports','Reconciliation export requires backend',Icons.receipt_long,4),_shortcut('Refund controls','Disabled until payment gateway setup',Icons.currency_exchange,4)]);
   Widget _reports()=>_page([_heading('Reports & moderation','Review complaints, listing flags and platform incidents.'),_notice(),_shortcut('Incorrect property details','Listing report • NK-LST-023 • Open',Icons.flag,5),_shortcut('Duplicate listing','Listing report • NK-LST-019 • Investigating',Icons.copy,5),_shortcut('Tenant support request','Support case • NK-SUP-011 • Open',Icons.support_agent,5)]);
   Widget _settings()=>_page([_heading('Platform settings','Operational controls for NOOK administrators.'),_shortcut('Cities & service areas','Configure supported locations',Icons.location_city,6),_shortcut('Property categories','Normal Rental and Hostel / PG',Icons.category,6),_shortcut('Staff permissions','Role-based access for support and moderation',Icons.admin_panel_settings,6),_shortcut('Terms & Privacy','Policy links and versioning — legal review required',Icons.policy,6),_shortcut('Authentication & audit log','Secure admin sign-in, MFA and action history — backend required',Icons.lock,6),_notice()]);
