@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
+    SharedPreferences.setMockInitialValues({});
     await Supabase.initialize(
       url: 'http://127.0.0.1:54321',
       publishableKey: 'test-publishable-key',
