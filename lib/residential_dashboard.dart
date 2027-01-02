@@ -63,7 +63,7 @@ class _ResidentialOwnerDashboardState extends State<ResidentialOwnerDashboard>{
   tenants.clear();requests.clear();payments.clear();complaints.clear();
   if(ids.isEmpty)return;
   final memberRows=await client.from('memberships')
-    .select('id,property_id,unit_id,user_id,status,rent_amount,security_deposit,bed_id,profiles(display_name,email,phone),units(label)')
+    .select('id,property_id,unit_id,user_id,status,rent_amount,security_deposit,start_date,bed_id,profiles(display_name,email,phone),units(label)')
     .inFilter('property_id',ids).eq('status','active').order('created_at',ascending:false);
   final members=(memberRows as List).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
   final memberIds=members.map((m)=>m['id'].toString()).toList();
