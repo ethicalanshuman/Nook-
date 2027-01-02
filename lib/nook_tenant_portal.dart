@@ -108,6 +108,32 @@ class _NookTenantPortalScreenState extends State<NookTenantPortalScreen> {
    await _load();
   } on PostgrestException catch(e){_toast(e.message);} catch(_){_toast('Payment evidence could not be submitted.');}
  }
+ Future<void> _joinProperty() async {
+  final code=TextEditingController();
+  final result=await showDialog<String>(context:context,builder:(c)=>AlertDialog(
+   title:const Text('Join a property'),
+   content:TextField(controller:code,textCapitalization:TextCapitalization.characters,
+    maxLength:10,decoration:const InputDecoration(labelText:'10-character building code')),
+   actions:[
+    TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),
+    FilledButton(style:FilledButton.styleFrom(backgroundColor:_tOrange),
+     onPressed:()=>Navigator.pop(c,code.text.trim().toUpperCase()),child:const Text('Send request')),
+   ],
+  ));
+  code.dispose();if(result==null||result.isEmpty)return;
+  try{
+   final response=await Supabase.instance.client.functions.invoke('nook-property-access',body:{
+    'action':'join_property','building_code':result,
+   });
+   if(response.status<200||response.status>=300){
+    final data=response.data;
+    throw Exception(data is Map?data['error']?.toString():'Join request failed');
+   }
+   _toast('Joining request sent. Your owner must approve it before your tenancy becomes active.');
+   await _load();
+  }on FunctionException catch(e){_toast(e.details.toString());}
+  catch(e){_toast(e.toString().replaceFirst('Exception: ',''));}
+ }
  Future<void> _newIssue() async {
   final active=_members.where((m)=>m['status']=='active').toList();
   if(active.isEmpty){_toast('An active membership is required to report an issue.');return;}
@@ -168,6 +194,9 @@ class _NookTenantPortalScreenState extends State<NookTenantPortalScreen> {
     const SizedBox(height:4),const Text('Your rent, payments and property updates.',style:TextStyle(color:Color(0xFFE8DFD3),fontSize:11)),
    ])),
   const SizedBox(height:14),
+  SizedBox(width:double.infinity,child:OutlinedButton.icon(
+   onPressed:_joinProperty,icon:const Icon(Icons.key_outlined,color:_tOrange),
+   label:const Text('Join another property with code'))),
   if(_members.where((m)=>m['status']=='active').isEmpty)
    _empty('No active property yet','Join using the secure code shared by your owner, then wait for approval.'),
   ..._members.where((m)=>m['status']=='active').map((m){
