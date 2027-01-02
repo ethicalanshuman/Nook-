@@ -147,6 +147,42 @@ Deno.serve(async (req: Request) => {
       message: "Request sent to the property owner for approval." });
   }
 
+  if (body.action === "list_join_requests") {
+    if (!roles.has("owner")) return json(403, { error: "Owner account required" });
+    const propertyId = typeof body.property_id === "string" ? body.property_id : "";
+    const { data: property } = await db.from("properties")
+      .select("id,owner_id,mode").eq("id", propertyId).maybeSingle();
+    if (!property || property.owner_id !== userId) return json(403, { error: "You do not own this property" });
+
+    const { data: requests, error: requestError } = await db.from("property_join_requests")
+      .select("id,tenant_id,status,requested_message,created_at")
+      .eq("property_id", propertyId).order("created_at", { ascending: false });
+    if (requestError) return json(500, { error: "Join requests could not be loaded" });
+
+    const ids = (requests ?? []).map((r: { tenant_id: string }) => r.tenant_id);
+    const { data: profiles } = ids.length
+      ? await db.from("profiles").select("id,display_name,phone,email").in("id", ids)
+      : { data: [] };
+    const byId = new Map((profiles ?? []).map((p: Record<string, unknown>) => [p.id, p]));
+
+    const { data: units } = await db.from("units").select("id,label,unit_type,capacity,base_rent")
+      .eq("property_id", propertyId).eq("is_active", true).order("created_at");
+    const { data: beds } = property.mode === "hostel_pg"
+      ? await db.from("hostel_beds").select("id,room_unit_id,label,monthly_fee,status")
+          .eq("property_id", propertyId).eq("is_active", true).eq("status", "vacant")
+      : { data: [] };
+
+    return json(200, {
+      requests: (requests ?? []).map((r: Record<string, unknown>) => ({
+        id: r.id, status: r.status, message: r.requested_message, created_at: r.created_at,
+        tenant: byId.get(r.tenant_id) ?? { display_name: "Tenant", phone: "", email: "" },
+      })),
+      units: units ?? [],
+      available_beds: beds ?? [],
+      mode: property.mode,
+    });
+  }
+
   if (body.action === "decide_join_request") {
     if (!roles.has("owner")) return json(403, { error: "Owner account required" });
     const requestId = typeof body.request_id === "string" ? body.request_id : "";
