@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'nook_admin_portal.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'workspace.dart';
 import 'hostel_dashboard.dart';
@@ -101,7 +102,32 @@ class _NookAuthGateState extends State<NookAuthGate> {
           child: CustomPaint(painter: NookWordmarkPainter()))),
       );
     }
-    return _destination ?? const RoleSelectionScreen();
+    final destination = _destination ?? const RoleSelectionScreen();
+    if (destination is RoleSelectionScreen) {
+      return Stack(children: [
+        destination,
+        Positioned(
+          left: 0, right: 0, bottom: 8,
+          child: SafeArea(
+            top: false,
+            child: Center(
+              child: TextButton.icon(
+                onPressed: () => Navigator.push(context, MaterialPageRoute(
+                  builder: (_) => const NookAdminPortalScreen(),
+                )),
+                icon: const Icon(Icons.admin_panel_settings_outlined, size: 15),
+                label: const Text('Company admin portal'),
+                style: TextButton.styleFrom(
+                  foregroundColor: muted,
+                  textStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ]);
+    }
+    return destination;
   }
 }
 
