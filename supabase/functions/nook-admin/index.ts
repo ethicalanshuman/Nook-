@@ -75,5 +75,114 @@ Deno.serve(async(req:Request)=>{
    return json(200,{provider});
  }
 
+
+ if(action==="save_plan"){
+  const workspace=String(body.workspace_type??"");
+  const name=typeof body.name==="string"?body.name.trim():"";
+  const monthly=Number(body.monthly_price??0),yearly=Number(body.yearly_price??0);
+  const maxUnits=body.max_units==null?null:Number(body.max_units);
+  const maxStaff=body.max_staff==null?null:Number(body.max_staff);
+  if(!["residential","hostel"].includes(workspace)||!name||name.length>100||
+     !Number.isFinite(monthly)||monthly<0||!Number.isFinite(yearly)||yearly<0||
+     (maxUnits!==null&&(!Number.isInteger(maxUnits)||maxUnits<1))||
+     (maxStaff!==null&&(!Number.isInteger(maxStaff)||maxStaff<0))){
+   return json(400,{error:"Check the workspace, plan name, prices and limits"});
+  }
+  const payload={
+   workspace_type:workspace,name,description:typeof body.description==="string"?body.description.trim().slice(0,1000):"",
+   monthly_price:monthly,yearly_price:yearly,currency:"INR",
+   max_units:maxUnits,max_staff:maxStaff,
+   features:body.features&&typeof body.features==="object"&&!Array.isArray(body.features)?body.features:{},
+   is_active:body.is_active!==false,sort_order:Number.isInteger(body.sort_order)?body.sort_order:0,
+   updated_at:new Date().toISOString(),
+  };
+  const planId=typeof body.plan_id==="string"?body.plan_id:"";
+  const query=planId
+   ?admin.from("subscription_plans").update(payload).eq("id",planId)
+   :admin.from("subscription_plans").insert(payload);
+  const {data:plan,error}=await query.select().single();
+  if(error||!plan)return json(500,{error:"Subscription plan could not be saved"});
+  return json(200,{plan});
+ }
+
+ if(action==="review_subscription_request"){
+  const requestId=typeof body.request_id==="string"?body.request_id:"";
+  const decision=String(body.decision??"");
+  if(!requestId||!["approve","reject"].includes(decision))return json(400,{error:"Invalid request decision"});
+  const {data:request}=await admin.from("subscription_requests")
+   .select("id,property_id,owner_id,plan_id,billing_cycle,status")
+   .eq("id",requestId).maybeSingle();
+  if(!request||request.status!=="pending")return json(404,{error:"Pending subscription request not found"});
+  const {data:plan}=await admin.from("subscription_plans").select("id,name,monthly_price,yearly_price,currency,workspace_type")
+   .eq("id",request.plan_id).maybeSingle();
+  if(!plan)return json(404,{error:"Subscription plan no longer exists"});
+  if(decision==="reject"){
+   const {error}=await admin.from("subscription_requests").update({
+    status:"rejected",admin_note:typeof body.note==="string"?body.note.trim().slice(0,1000):"",
+    reviewed_by:userId,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString(),
+   }).eq("id",requestId);
+   if(error)return json(500,{error:"Request could not be rejected"});
+   return json(200,{status:"rejected"});
+  }
+  const {data:existing}=await admin.from("workspace_subscriptions").select("id")
+   .eq("property_id",request.property_id).in("status",["pending_payment","active","past_due"]).maybeSingle();
+  if(existing)return json(409,{error:"This property already has a pending or active subscription"});
+  const price=request.billing_cycle==="yearly"?Number(plan.yearly_price):Number(plan.monthly_price);
+  const {data:subscription,error:subError}=await admin.from("workspace_subscriptions").insert({
+   property_id:request.property_id,owner_id:request.owner_id,plan_id:plan.id,
+   plan_name_snapshot:plan.name,workspace_type:plan.workspace_type,
+   billing_cycle:request.billing_cycle,price_snapshot:price,currency:plan.currency,
+   status:"pending_payment",
+  }).select("id").single();
+  if(subError||!subscription)return json(409,{error:"Subscription could not be prepared"});
+  const invoiceNumber="NOOK-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+subscription.id.slice(0,8).toUpperCase();
+  const {data:invoice,error:invoiceError}=await admin.from("subscription_invoices").insert({
+   subscription_id:subscription.id,invoice_number:invoiceNumber,amount:price,currency:plan.currency,
+   status:"issued",due_at:new Date(Date.now()+7*24*60*60*1000).toISOString(),
+  }).select("id,invoice_number,amount,status").single();
+  if(invoiceError||!invoice){
+   await admin.from("workspace_subscriptions").delete().eq("id",subscription.id);
+   return json(500,{error:"Subscription invoice could not be issued"});
+  }
+  await admin.from("subscription_requests").update({
+   status:"approved",admin_note:typeof body.note==="string"?body.note.trim().slice(0,1000):"",
+   reviewed_by:userId,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString(),
+  }).eq("id",requestId);
+  return json(200,{status:"approved_pending_payment",subscription,invoice});
+ }
+
+ if(action==="record_subscription_payment"){
+  const invoiceId=typeof body.invoice_id==="string"?body.invoice_id:"";
+  const method=String(body.payment_method??"");
+  const reference=typeof body.payment_reference==="string"?body.payment_reference.trim():"";
+  if(!invoiceId||!["bank_transfer","upi_manual","cash","other_manual"].includes(method)||!reference){
+   return json(400,{error:"Provide an invoice, manual payment method and payment reference"});
+  }
+  const {data:invoice}=await admin.from("subscription_invoices")
+   .select("id,subscription_id,amount,status").eq("id",invoiceId).maybeSingle();
+  if(!invoice||invoice.status!=="issued")return json(404,{error:"Issued invoice not found"});
+  const {data:sub}=await admin.from("workspace_subscriptions")
+   .select("id,property_id,billing_cycle,status").eq("id",invoice.subscription_id).maybeSingle();
+  if(!sub||sub.status!=="pending_payment")return json(409,{error:"Subscription is not awaiting payment"});
+  const now=new Date(),renewal=new Date(now);
+  if(sub.billing_cycle==="yearly")renewal.setFullYear(renewal.getFullYear()+1);
+  else renewal.setMonth(renewal.getMonth()+1);
+  const {error:invoiceUpdate}=await admin.from("subscription_invoices").update({
+   status:"paid",paid_at:now.toISOString(),payment_method:method,
+   payment_reference:reference,recorded_by:userId,
+  }).eq("id",invoiceId);
+  if(invoiceUpdate)return json(500,{error:"Invoice could not be marked paid"});
+  const {error:subUpdate}=await admin.from("workspace_subscriptions").update({
+   status:"active",starts_at:now.toISOString(),renews_at:renewal.toISOString(),updated_at:now.toISOString(),
+  }).eq("id",sub.id);
+  if(subUpdate)return json(500,{error:"Payment recorded but subscription activation failed. Contact NOOK support."});
+  await admin.from("audit_events").insert({
+   actor_id:userId,property_id:sub.property_id,action:"subscription_manual_payment_recorded",
+   entity_type:"subscription_invoice",entity_id:invoiceId,
+   metadata:{payment_method:method,payment_reference:reference,amount:invoice.amount},
+  });
+  return json(200,{status:"active",renews_at:renewal.toISOString()});
+ }
+
  return json(400,{error:"Unknown admin action"});
 });
