@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'residential_dashboard.dart';
 import 'tenant_workspace.dart';
+import 'nook_wordmark.dart';
 
 const _orange = Color(0xFFF07832);
 const _cream = Color(0xFFFFF8EF);
