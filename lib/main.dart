@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'nook_admin_portal.dart';
@@ -49,9 +50,31 @@ class _NookAuthGateState extends State<NookAuthGate> {
   bool _loading = true;
 
   @override
+  StreamSubscription<AuthState>? _authSubscription;
+
   void initState() {
     super.initState();
     _restoreSession();
+    _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((event) {
+      if (!mounted) return;
+      if (event.event == AuthChangeEvent.signedOut) {
+        setState(() {
+          _destination = const RoleSelectionScreen();
+          _loading = false;
+        });
+      } else if (event.event == AuthChangeEvent.signedIn ||
+          event.event == AuthChangeEvent.tokenRefreshed ||
+          event.event == AuthChangeEvent.userUpdated) {
+        setState(() => _loading = true);
+        _restoreSession();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _authSubscription?.cancel();
+    super.dispose();
   }
 
   Future<void> _restoreSession() async {
