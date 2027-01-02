@@ -21,7 +21,7 @@ void main() {
     expect(find.text('Email Address'), findsOneWidget);
     expect(find.text('Hostel Owner'), findsOneWidget);
     expect(find.text('Residential Owner'), findsOneWidget);
-    expect(find.text('Register Now'), findsOneWidget);
+    expect(find.text('Create Account'), findsOneWidget);
   });
 
   testWidgets('Tenant can choose Discover or join an existing building', (tester) async {
