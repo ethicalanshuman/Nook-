@@ -419,41 +419,123 @@ class _HostelOwnerDashboardState extends State<HostelOwnerDashboard> {
     _changed();
   }
   Future<void> _createFee() async {
+    if(_propertyId.isEmpty){_msg('Create your hostel property before billing.');await _createHostel();return;}
     final active=residents.where((r)=>r['status']=='Active').toList();
-    if(active.isEmpty){_msg('Admit a resident first.');return;}
-    final base=TextEditingController(),power=TextEditingController(text:'0'),mess=TextEditingController(text:'0');
+    if(active.isEmpty){_msg('Approve a resident joining request before creating a bill.');return;}
     String id=active.first['id'].toString();
+    final base=TextEditingController(text:(active.first['rent']??0).toString());
+    final power=TextEditingController(text:'0'),mess=TextEditingController(text:'0');
     final key=GlobalKey<FormState>();
     final d=await showDialog<Map<String,String>>(context:context,builder:(c)=>StatefulBuilder(builder:(c,ss)=>AlertDialog(
-      title:const Text('Create monthly hostel fee'),
+      title:const Text('Create monthly hostel bill'),
       content:Form(key:key,child:Column(mainAxisSize:MainAxisSize.min,children:[
         DropdownButtonFormField<String>(value:id,isExpanded:true,decoration:const InputDecoration(labelText:'Resident'),
-          items:active.map((r)=>DropdownMenuItem(value:r['id'].toString(),child:Text('${r['name']} • ${r['room']}'))).toList(),
-          onChanged:(v){if(v!=null)ss(()=>id=v);}),
-        _field(base,'Hostel fee (₹)',numeric:true),_field(power,'Electricity (₹)',numeric:true),_field(mess,'Mess charges (₹)',numeric:true),
+          items:active.map((r)=>DropdownMenuItem(value:r['id'].toString(),child:Text('\${r['name']} • \${r['room']}'))).toList(),
+          onChanged:(v){if(v!=null)ss((){
+            id=v;
+            final selected=active.firstWhere((r)=>r['id'].toString()==v);
+            base.text=(selected['rent']??0).toString();
+          });}),
+        _field(base,'Hostel fee (₹)',numeric:true),
+        _field(power,'Electricity charge (₹)',numeric:true),
+        _field(mess,'Mess charges (₹)',numeric:true),
       ])),
       actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),
         FilledButton(style:FilledButton.styleFrom(backgroundColor:_o),onPressed:(){
           if(!key.currentState!.validate())return;
           Navigator.pop(c,{'id':id,'base':base.text.trim(),'power':power.text.trim(),'mess':mess.text.trim()});
-        },child:const Text('Create fee'))])));
-    base.dispose();power.dispose();mess.dispose();if(d==null)return;
-    final resident=active.firstWhere((r)=>r['id']==d['id']);
-    final a=double.tryParse(d['base']!)??0,b=double.tryParse(d['power']!)??0,c=double.tryParse(d['mess']!)??0;
-    fees.insert(0,{'id':DateTime.now().microsecondsSinceEpoch.toString(),'residentId':resident['id'],
-      'resident':resident['name'],'unit':'${resident['room']} • ${resident['bed']}',
-      'month':'${_month(DateTime.now())} ${DateTime.now().year}',
-      'hostel':a,'electricity':b,'mess':c,'total':a+b+c,'status':'Pending'});
-    _changed();
+        },child:const Text('Create bill'))])));
+    base.dispose();power.dispose();mess.dispose();
+    if(d==null)return;
+    final resident=active.firstWhere((r)=>r['id'].toString()==d['id']);
+    final rent=double.tryParse(d['base']!)??-1;
+    final electricity=double.tryParse(d['power']!)??-1;
+    final food=double.tryParse(d['mess']!)??-1;
+    if(rent<0||electricity<0||food<0){_msg('Charges cannot be negative.');return;}
+    final now=DateTime.now();
+    final periodStart=DateTime(now.year,now.month,1);
+    final periodEnd=DateTime(now.year,now.month+1,0);
+    final dueDate=DateTime(now.year,now.month,now.day+7);
+    try{
+      final result=await Supabase.instance.client.from('bills').insert({
+        'membership_id':resident['id'],
+        'period_start':periodStart.toIso8601String().substring(0,10),
+        'period_end':periodEnd.toIso8601String().substring(0,10),
+        'rent_amount':rent,
+        'utility_amount':electricity,
+        'fees_amount':food,
+        'credits_amount':0,
+        'status':'issued',
+        'due_date':dueDate.toIso8601String().substring(0,10),
+        'created_by':Supabase.instance.client.auth.currentUser!.id,
+      }).select('id,total_amount,status').single();
+      final billId=result['id'].toString();
+      final items=[
+        {'bill_id':billId,'category':'rent','label':'Hostel fee','quantity':1,'unit_price':rent,'amount':rent},
+        {'bill_id':billId,'category':'electricity','label':'Electricity','quantity':1,'unit_price':electricity,'amount':electricity},
+        {'bill_id':billId,'category':'mess','label':'Mess charges','quantity':1,'unit_price':food,'amount':food},
+      ];
+      await Supabase.instance.client.from('bill_line_items').insert(items);
+      await _syncHostelFromCloud();_changed();
+      _msg('Monthly bill created and saved.');
+    }on PostgrestException catch(error){
+      if(error.code=='23505'){
+        _msg('A bill for this resident and month already exists.');
+      }else{
+        _msg('Bill could not be created: \${error.message}');
+      }
+    }catch(_){_msg('Bill could not be created. Please try again.');}
   }
-  Future<void> _markPaid(Map<String,dynamic> f) async {
-    final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
-      title:const Text('Confirm payment received?'),
-      content:Text('Mark ₹${(f['total'] as num).toStringAsFixed(2)} received from ${f['resident']}?'),
-      actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancel')),
-        FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Confirm'))]));
-    if(ok==true){f['status']='Paid';f['paidAt']=DateTime.now().toIso8601String();_changed();}
+
+  Future<void> _markPaid(Map<String,dynamic> bill) async {
+    if(_propertyId.isEmpty||bill['id']==null){_msg('Only cloud-generated bills can receive a verified payment record.');return;}
+    final amount=TextEditingController(text:(bill['total'] as num).toStringAsFixed(2));
+    final method=TextEditingController(text:'cash');
+    final reference=TextEditingController();
+    final key=GlobalKey<FormState>();
+    final d=await showDialog<Map<String,String>>(context:context,builder:(c)=>AlertDialog(
+      title:const Text('Record payment received'),
+      content:Form(key:key,child:Column(mainAxisSize:MainAxisSize.min,children:[
+        Text('Resident: \${bill['resident']} • Outstanding amount ₹\${(bill['total'] as num).toStringAsFixed(2)}',
+          style:const TextStyle(color:_muted,fontSize:12)),
+        _field(amount,'Amount received (₹)',numeric:true),
+        DropdownButtonFormField<String>(value:'cash',decoration:const InputDecoration(labelText:'Payment method'),
+          items:const [
+            DropdownMenuItem(value:'cash',child:Text('Cash')),
+            DropdownMenuItem(value:'bank_transfer',child:Text('Bank transfer')),
+            DropdownMenuItem(value:'upi_manual',child:Text('UPI (manual confirmation)')),
+            DropdownMenuItem(value:'other_manual',child:Text('Other manual')),
+          ],
+          onChanged:(v){if(v!=null)method.text=v;}),
+        TextFormField(controller:reference,decoration:const InputDecoration(labelText:'Reference / receipt number (optional)')),
+      ])),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),
+        FilledButton(style:FilledButton.styleFrom(backgroundColor:_o),onPressed:(){
+          if(!(key.currentState?.validate()??false))return;
+          Navigator.pop(c,{'amount':amount.text.trim(),'method':method.text,'reference':reference.text.trim()});
+        },child:const Text('Confirm receipt')),
+      ],
+    ));
+    amount.dispose();method.dispose();reference.dispose();
+    if(d==null)return;
+    final received=double.tryParse(d['amount']??'')??0;
+    if(received<=0){_msg('Enter a valid amount received.');return;}
+    try{
+      await Supabase.instance.client.rpc('nook_record_manual_payment',params:{
+        'p_bill_id':bill['id'],
+        'p_owner_id':Supabase.instance.client.auth.currentUser!.id,
+        'p_amount':received,
+        'p_method':d['method'],
+        'p_reference':d['reference'],
+      });
+      await _syncHostelFromCloud();_changed();
+      _msg('Manual payment recorded and marked as verified.');
+    }on PostgrestException catch(error){
+      _msg('Payment not recorded: \${error.message}');
+    }catch(_){_msg('Payment could not be recorded. Please try again.');}
   }
+
   Future<void> _profile() async {
     final a=TextEditingController(text:_name),b=TextEditingController(text:_city);
     final d=await showDialog<List<String>>(context:context,builder:(c)=>AlertDialog(
