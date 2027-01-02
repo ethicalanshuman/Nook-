@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nook/main.dart';
+import 'package:nook/hostel_dashboard.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   testWidgets('NOOK opens on the unchanged role selection screen', (tester) async {
@@ -39,6 +41,27 @@ void main() {
     expect(find.text('Phone Number'), findsOneWidget);
   });
 
+  testWidgets('Hostel owner has an independent room and bed workspace', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const MaterialApp(home: HostelOwnerDashboard()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('NOOK HOSTEL'), findsOneWidget);
+    expect(find.text('Rooms'), findsOneWidget);
+    expect(find.text('Residents'), findsOneWidget);
+    expect(find.text('Payments'), findsOneWidget);
+
+    await tester.tap(find.text('Rooms').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Rooms & beds'), findsOneWidget);
+    expect(find.text('No rooms added'), findsOneWidget);
+
+    await tester.tap(find.text('Add room').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Create room'), findsOneWidget);
+    expect(find.text('Number of beds'), findsOneWidget);
+  });
+
   testWidgets('Tenant can open Discover without a building joining code', (tester) async {
     await tester.pumpWidget(const NookApp());
     await tester.ensureVisible(find.text('Tenant').first);
@@ -51,3 +74,6 @@ void main() {
     expect(find.text('Explore'), findsOneWidget);
   });
 }
+
+
+void mainHostelWorkspaceTests() {}
