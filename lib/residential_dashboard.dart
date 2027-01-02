@@ -212,7 +212,7 @@ class _FeaturePageState extends State<_FeaturePage>{
  @override Widget build(BuildContext context){return Scaffold(backgroundColor:_bg,appBar:AppBar(backgroundColor:_bg,title:Text(widget.title)),floatingActionButton:fab(),body:content());}
  Widget? fab(){switch(widget.title){case 'Add Property':return FloatingActionButton.extended(onPressed:addProperty,backgroundColor:_o,foregroundColor:Colors.white,label:const Text('Add property'),icon:const Icon(Icons.add));case 'Announcement':return FloatingActionButton.extended(onPressed:announcement,backgroundColor:_o,foregroundColor:Colors.white,label:const Text('Create announcement'),icon:const Icon(Icons.send));case 'Advance Payment':return FloatingActionButton.extended(onPressed:advance,backgroundColor:_o,foregroundColor:Colors.white,label:const Text('Add advance'),icon:const Icon(Icons.add));default:return null;}}
  List<Map<String,String>> records(){switch(widget.title){case 'New Tenant':return widget.requests;case 'Complaints':return widget.complaints;case 'Tenant List':return widget.tenants;case 'Advance Payment':return widget.advances;case 'Announcement':return widget.announcements;case 'Add Property':return widget.properties;case 'Recent Payments':return widget.payments;case 'Pending Rent':return widget.tenants.where((e)=>e['due']!='0').toList();default:return [];}}
- Widget content(){if(widget.title=='Make Bill')return _ResidentialBillingScreen(tenants:widget.tenants);if(widget.title=='Monthly Rent')return income();if(widget.title=='Add Property')return propertyListings();final rows=records();return ListView(padding:const EdgeInsets.all(16),children:[if(widget.title=='Announcement')const Text('Send an update to all tenants. WhatsApp delivery is not connected.',style:TextStyle(color:_muted)),if(rows.isEmpty)empty('No '+widget.title.toLowerCase()+' yet'),...rows.map(record)]);}
+ Widget content(){if(widget.title=='Make Bill')return _ResidentialBillingScreen(tenants:widget.tenants);if(widget.title=='Payment Verification')return _ResidentialPaymentReviewScreen(tenants:widget.tenants);if(widget.title=='Monthly Rent')return income();if(widget.title=='Add Property')return propertyListings();final rows=records();return ListView(padding:const EdgeInsets.all(16),children:[if(widget.title=='Announcement')const Text('Send an update to all tenants. WhatsApp delivery is not connected.',style:TextStyle(color:_muted)),if(rows.isEmpty)empty('No '+widget.title.toLowerCase()+' yet'),...rows.map(record)]);}
  Widget propertyListings()=>ListView(padding:const EdgeInsets.all(16),children:[
   const Text('Manage your property records and prepare rental listings for the NOOK marketplace.',
     style:TextStyle(color:_muted,fontSize:12)),
@@ -1009,4 +1009,107 @@ class _ResidentialBillingScreenState extends State<_ResidentialBillingScreen>{
   Expanded(child:_loading?const Center(child:CircularProgressIndicator(color:_o)):
    _tab==0?_billList():_manualList()),
  ]);
+}
+
+class _ResidentialPaymentReviewScreen extends StatefulWidget{
+ final List<Map<String,String>> tenants;
+ const _ResidentialPaymentReviewScreen({required this.tenants});
+ @override State<_ResidentialPaymentReviewScreen> createState()=>_ResidentialPaymentReviewScreenState();
+}
+class _ResidentialPaymentReviewScreenState extends State<_ResidentialPaymentReviewScreen>{
+ bool _loading=true;String? _error;
+ List<Map<String,dynamic>> _submissions=[];
+ @override void initState(){super.initState();_load();}
+ Future<void> _load()async{
+  if(mounted)setState(()=>_loading=true);
+  try{
+   final ids=widget.tenants.map((t)=>t['id']??'').where((x)=>x.isNotEmpty).toList();
+   final billRows=ids.isEmpty?[]:await Supabase.instance.client.from('bills')
+    .select('id,membership_id,period_start,total_amount')
+    .inFilter('membership_id',ids);
+   final bills=(billRows as List).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
+   final billIds=bills.map((b)=>b['id'].toString()).toList();
+   final raw=billIds.isEmpty?[]:await Supabase.instance.client.from('payment_submissions')
+    .select('id,bill_id,tenant_id,amount,method,reference,proof_url,payer_note,status,created_at')
+    .inFilter('bill_id',billIds).eq('status','pending').order('created_at',ascending:false);
+   final byBill=<String,Map<String,dynamic>>{for(final b in bills)b['id'].toString():b};
+   final rows=<Map<String,dynamic>>[];
+   for(final x in raw as List){
+    final p=Map<String,dynamic>.from(x as Map);
+    final b=byBill[p['bill_id'].toString()];
+    if(b==null)continue;
+    final tenant=widget.tenants.where((t)=>t['id']==b['membership_id'].toString()).toList();
+    rows.add({...p,'period_start':b['period_start'],'tenant':tenant.isEmpty?'Tenant':tenant.first['name']??'Tenant',
+      'unit':tenant.isEmpty?'':tenant.first['unit']??'','property':tenant.isEmpty?'':tenant.first['property']??''});
+   }
+   if(mounted)setState(()=>{_submissions=rows,_error=null,_loading=false});
+  }catch(_){if(mounted)setState(()=>{_loading=false,_error='Payment evidence could not be loaded. Refresh and try again.'});}
+ }
+ void _toast(String s){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));}
+ Future<void> _review(Map<String,dynamic> p,String decision)async{
+  final note=TextEditingController();
+  final yes=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
+   title:Text(decision=='verified'?'Verify payment?':'Reject payment evidence?'),
+   content:Column(mainAxisSize:MainAxisSize.min,children:[
+    Text('Tenant: '+p['tenant'].toString()+' • '+p['unit'].toString()),
+    Text('Amount received: Rs. '+(p['amount'] as num).toStringAsFixed(2)),
+    _field(note,'Note for record'),
+   ]),
+   actions:[
+    TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancel')),
+    FilledButton(style:FilledButton.styleFrom(backgroundColor:decision=='verified'?_o:Colors.red),
+     onPressed:()=>Navigator.pop(c,true),child:Text(decision=='verified'?'Verify':'Reject')),
+   ],
+  ));
+  final noteText=note.text.trim();note.dispose();if(yes!=true)return;
+  try{
+   await Supabase.instance.client.rpc('nook_review_payment_evidence',params:{
+    'p_payment_id':p['id'],'p_owner_id':Supabase.instance.client.auth.currentUser!.id,
+    'p_decision':decision,'p_owner_note':noteText,
+   });
+   _toast(decision=='verified'?'Payment verified. Bill balance updated.':'Payment evidence rejected.');
+   await _load();
+  }on PostgrestException catch(e){_toast(e.message);}
+  catch(_){_toast('Payment review could not be completed.');}
+ }
+ Widget _field(TextEditingController c,String label)=>TextField(controller:c,maxLines:2,
+  decoration:InputDecoration(labelText:label,border:OutlineInputBorder(borderRadius:BorderRadius.circular(12))));
+ @override Widget build(BuildContext context)=>Scaffold(
+  backgroundColor:_bg,
+  appBar:AppBar(backgroundColor:_bg,title:const Text('Payment verification'),
+   actions:[IconButton(onPressed:_load,icon:const Icon(Icons.refresh))]),
+  body:_loading?const Center(child:CircularProgressIndicator(color:_o)):
+   _error!=null?Center(child:Column(mainAxisSize:MainAxisSize.min,children:[
+    Text(_error!,style:const TextStyle(color:_muted)),TextButton(onPressed:_load,child:const Text('Retry')),
+   ])):RefreshIndicator(onRefresh:_load,child:ListView(padding:const EdgeInsets.all(15),children:[
+    Text(_submissions.length.toString()+' pending payment submissions',
+     style:const TextStyle(color:_ink,fontSize:18,fontWeight:FontWeight.w900)),
+    const SizedBox(height:10),
+    if(_submissions.isEmpty)const Padding(padding:EdgeInsets.all(25),
+     child:Text('No pending payment evidence.',textAlign:TextAlign.center,style:TextStyle(color:_muted))),
+    ..._submissions.map((p)=>Card(color:Colors.white,child:Padding(padding:const EdgeInsets.all(14),
+     child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Row(children:[Expanded(child:Text(p['tenant'].toString(),style:const TextStyle(color:_ink,fontWeight:FontWeight.w900))),
+       Text('Rs. '+(p['amount'] as num).toStringAsFixed(2),style:const TextStyle(color:_o,fontWeight:FontWeight.w900))]),
+      Text(p['property'].toString()+' • '+p['unit'].toString()+' • '+p['period_start'].toString(),
+       style:const TextStyle(color:_muted,fontSize:10)),
+      const SizedBox(height:5),
+      Text('Method: '+p['method'].toString()+' • Reference: '+(p['reference']?.toString()??'—'),
+       style:const TextStyle(color:_muted,fontSize:11)),
+      if((p['payer_note']?.toString()??'').isNotEmpty)Text(p['payer_note'].toString(),
+       style:const TextStyle(color:_ink,fontSize:11)),
+      if((p['proof_url']?.toString()??'').startsWith('https://'))
+       Padding(padding:const EdgeInsets.symmetric(vertical:10),
+        child:SizedBox(height:150,child:Image.network(p['proof_url'].toString(),fit:BoxFit.contain,
+         errorBuilder:(_,__,___)=>const Text('Payment proof link could not be opened.',style:TextStyle(color:_muted,fontSize:10))))),
+      Row(children:[
+       TextButton(onPressed:()=>_review(p,'rejected'),
+        child:const Text('Reject',style:TextStyle(color:Colors.red))),
+       const Spacer(),
+       FilledButton(onPressed:()=>_review(p,'verified'),
+        style:FilledButton.styleFrom(backgroundColor:_o),child:const Text('Verify payment')),
+      ]),
+     ])))),
+   ])),
+ );
 }
