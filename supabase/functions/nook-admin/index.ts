@@ -76,6 +76,17 @@ Deno.serve(async(req:Request)=>{
  }
 
 
+ if(action==="subscription_queue"){
+  const [plans,requests,subscriptions,invoices]=await Promise.all([
+   admin.from("subscription_plans").select("id,workspace_type,name,description,monthly_price,yearly_price,max_units,max_staff,is_active,sort_order").order("workspace_type").order("sort_order"),
+   admin.from("subscription_requests").select("id,property_id,owner_id,plan_id,billing_cycle,status,owner_note,admin_note,created_at").order("created_at",{ascending:false}).limit(100),
+   admin.from("workspace_subscriptions").select("id,property_id,owner_id,plan_id,plan_name_snapshot,workspace_type,billing_cycle,price_snapshot,status,starts_at,renews_at,created_at").order("created_at",{ascending:false}).limit(100),
+   admin.from("subscription_invoices").select("id,subscription_id,invoice_number,amount,status,issued_at,due_at,paid_at").order("issued_at",{ascending:false}).limit(100),
+  ]);
+  if(plans.error||requests.error||subscriptions.error||invoices.error)return json(500,{error:"Subscription administration data could not be loaded"});
+  return json(200,{plans:plans.data??[],requests:requests.data??[],subscriptions:subscriptions.data??[],invoices:invoices.data??[]});
+ }
+
  if(action==="save_plan"){
   const workspace=String(body.workspace_type??"");
   const name=typeof body.name==="string"?body.name.trim():"";
