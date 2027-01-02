@@ -49,9 +49,9 @@ class _NookAuthGateState extends State<NookAuthGate> {
   Widget? _destination;
   bool _loading = true;
 
-  @override
   StreamSubscription<AuthState>? _authSubscription;
 
+  @override
   void initState() {
     super.initState();
     _restoreSession();
