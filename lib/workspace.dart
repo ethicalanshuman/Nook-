@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'residential_dashboard.dart';
 import 'tenant_workspace.dart';
 import 'nook_wordmark.dart';
@@ -372,4 +373,290 @@ class _SimpleSection extends StatelessWidget {
   const _SimpleSection({required this.title, required this.subtitle, required this.icon});
   @override
   Widget build(BuildContext context) => Center(child: Padding(padding: const EdgeInsets.all(28), child: Column(mainAxisSize: MainAxisSize.min, children: [Icon(icon, color: _orange, size: 58), const SizedBox(height: 14), Text(title, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: _ink)), const SizedBox(height: 8), Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(color: _muted)), const SizedBox(height: 18), const Text('This workspace is part of the NOOK UI build. Live account data and payments need backend integration.', textAlign: TextAlign.center, style: TextStyle(color: _muted, fontSize: 12))])));
+}
+
+
+class NookDiscoverScreen extends StatefulWidget {
+  final VoidCallback? onAuthRequired;
+  const NookDiscoverScreen({super.key,this.onAuthRequired});
+  @override State<NookDiscoverScreen> createState()=>_NookDiscoverScreenState();
+}
+class _NookDiscoverScreenState extends State<NookDiscoverScreen>{
+  bool _loading=true;
+  String? _error;
+  String _query='';
+  String _type='All';
+  String _sort='Newest';
+  List<Map<String,dynamic>> _listings=[];
+
+  @override void initState(){super.initState();_load();}
+  Future<void> _load()async{
+    if(mounted)setState(()=>_loading=true);
+    try{
+      final result=await Supabase.instance.client.from('discover_listings')
+        .select().order('created_at',ascending:false).limit(100);
+      final rows=(result as List).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
+      if(mounted)setState(()=>{_listings=rows,_error=null,_loading=false});
+    }catch(_){
+      if(mounted)setState(()=>{_error='Listings could not be loaded. Pull to refresh and try again.',_loading=false});
+    }
+  }
+  List<Map<String,dynamic>> get _filtered{
+    final q=_query.trim().toLowerCase();
+    final items=_listings.where((p){
+      final address=Map<String,dynamic>.from(p['address'] as Map? ?? {});
+      final text='${p['name']} ${p['category']} ${address['city']} ${address['line1']} ${p['description']}'.toLowerCase();
+      final matchesQuery=q.isEmpty||text.contains(q);
+      final mode=p['mode'].toString();
+      final matchesType=_type=='All'||
+        (_type=='Flats & Rooms'&&mode=='normal_rental')||
+        (_type=='Hostels & PGs'&&mode=='hostel_pg')||
+        (_type=='Shops & Offices'&&['shop','office','commercial'].contains(p['category'].toString().toLowerCase()));
+      return matchesQuery&&matchesType;
+    }).toList();
+    if(_sort=='Rent: Low to High')items.sort((a,b)=>(a['starting_rent'] as num).compareTo(b['starting_rent'] as num));
+    if(_sort=='Rent: High to Low')items.sort((a,b)=>(b['starting_rent'] as num).compareTo(a['starting_rent'] as num));
+    return items;
+  }
+
+  void _open(Map<String,dynamic> listing)=>Navigator.push(context,MaterialPageRoute(
+    builder:(_)=>NookPropertyDetailsScreen(listing:listing,onAuthRequired:widget.onAuthRequired)));
+
+  @override Widget build(BuildContext context)=>Scaffold(
+    backgroundColor:_cream,
+    appBar:AppBar(backgroundColor:_cream,title:const SizedBox(width:145,height:39,
+      child:CustomPaint(painter:NookWordmarkPainter())),
+      actions:[IconButton(onPressed:_load,icon:const Icon(Icons.refresh_rounded))]),
+    body:RefreshIndicator(onRefresh:_load,child:ListView(padding:const EdgeInsets.fromLTRB(18,8,18,30),children:[
+      Container(padding:const EdgeInsets.all(22),decoration:BoxDecoration(
+        color:_ink,borderRadius:BorderRadius.circular(24)),
+        child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text('FIND YOUR NEXT ADDRESS',style:TextStyle(color:Color(0xFFFFC49E),fontSize:10,letterSpacing:1.7,fontWeight:FontWeight.w900)),
+          SizedBox(height:10),
+          Text('A space that\\nfeels like yours.',style:TextStyle(color:Colors.white,fontSize:29,height:1.06,fontWeight:FontWeight.w900)),
+          SizedBox(height:8),
+          Text('Explore verified rental listings published on NOOK.',style:TextStyle(color:Color(0xFFE8DFD3),fontSize:12)),
+        ])),
+      const SizedBox(height:16),
+      TextField(onChanged:(v)=>setState(()=>_query=v),decoration:InputDecoration(
+        prefixIcon:const Icon(Icons.search_rounded,color:_orange),
+        hintText:'Search city, area or property',
+        filled:true,fillColor:Colors.white,border:OutlineInputBorder(
+          borderRadius:BorderRadius.circular(15),borderSide:const BorderSide(color:_line)))),
+      const SizedBox(height:13),
+      SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
+        for(final t in ['All','Flats & Rooms','Hostels & PGs','Shops & Offices'])
+          Padding(padding:const EdgeInsets.only(right:7),child:ChoiceChip(
+            label:Text(t),selected:_type==t,
+            selectedColor:const Color(0xFFFFE5D2),
+            onSelected:(_)=>setState(()=>_type=t))),
+      ])),
+      const SizedBox(height:9),
+      Row(children:[
+        Expanded(child:Text('${_filtered.length} published spaces',
+          style:const TextStyle(color:_ink,fontSize:17,fontWeight:FontWeight.w900))),
+        DropdownButton<String>(value:_sort,underline:const SizedBox.shrink(),
+          items:const ['Newest','Rent: Low to High','Rent: High to Low'].map((x)=>
+            DropdownMenuItem(value:x,child:Text(x,style:const TextStyle(fontSize:11)))).toList(),
+          onChanged:(v){if(v!=null)setState(()=>_sort=v);}),
+      ]),
+      if(_loading)const Padding(padding:EdgeInsets.all(40),child:Center(child:CircularProgressIndicator(color:_orange))),
+      if(!_loading&&_error!=null)Center(child:Column(children:[
+        Text(_error!,textAlign:TextAlign.center,style:const TextStyle(color:_muted)),
+        TextButton(onPressed:_load,child:const Text('Try again')),
+      ])),
+      if(!_loading&&_error==null&&_filtered.isEmpty)Container(padding:const EdgeInsets.all(28),
+        decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18),border:Border.all(color:_line)),
+        child:const Column(children:[
+          Icon(Icons.apartment_outlined,color:_orange,size:36),
+          SizedBox(height:8),Text('No published listings yet',style:TextStyle(color:_ink,fontWeight:FontWeight.w900)),
+          SizedBox(height:4),Text('Try another location or category. New listings appear after owner submission and NOOK review.',
+            textAlign:TextAlign.center,style:TextStyle(color:_muted,fontSize:12)),
+        ])),
+      ..._filtered.map(_listingCard),
+    ])),
+  );
+
+  Widget _listingCard(Map<String,dynamic> p){
+    final address=Map<String,dynamic>.from(p['address'] as Map? ?? {});
+    final city=address['city']?.toString()??'';
+    final media=(p['media_urls'] as List? ?? []).whereType<String>().toList();
+    final rent=(p['starting_rent'] as num?)?.toDouble()??0;
+    return InkWell(onTap:()=>_open(p),borderRadius:BorderRadius.circular(18),
+      child:Container(margin:const EdgeInsets.only(bottom:14),decoration:BoxDecoration(
+        color:Colors.white,borderRadius:BorderRadius.circular(18),border:Border.all(color:_line)),
+        child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          ClipRRect(borderRadius:const BorderRadius.vertical(top:Radius.circular(18)),
+            child:AspectRatio(aspectRatio:16/9,child:media.isEmpty
+              ?Container(color:const Color(0xFFFFF0E5),child:const Icon(Icons.apartment_outlined,color:_orange,size:48))
+              :Image.network(media.first,fit:BoxFit.contain,errorBuilder:(_,__,___)=>
+                Container(color:const Color(0xFFFFF0E5),child:const Icon(Icons.broken_image_outlined,color:_orange,size:40))))),
+          Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Row(children:[
+              Expanded(child:Text(p['name']?.toString()??'Property',
+                style:const TextStyle(color:_ink,fontSize:16,fontWeight:FontWeight.w900))),
+              Text(p['mode']=='hostel_pg'?'HOSTEL / PG':(p['category']?.toString().toUpperCase()??'RENTAL'),
+                style:const TextStyle(color:_orange,fontSize:9,fontWeight:FontWeight.w900)),
+            ]),
+            const SizedBox(height:5),
+            Text([address['line1'],city].where((x)=>x!=null&&x.toString().isNotEmpty).join(', '),
+              style:const TextStyle(color:_muted,fontSize:11)),
+            const SizedBox(height:8),
+            Row(children:[
+              Expanded(child:Text(rent>0?'From ₹${rent.toStringAsFixed(0)} / month':'Contact owner for rent',
+                style:const TextStyle(color:_ink,fontSize:14,fontWeight:FontWeight.w900))),
+              Text(p['owner_name']?.toString()??'Owner',style:const TextStyle(color:_muted,fontSize:10)),
+            ]),
+          ])),
+        ]),
+      ));
+  }
+}
+
+class NookPropertyDetailsScreen extends StatefulWidget {
+  final Map<String,dynamic> listing;
+  final VoidCallback? onAuthRequired;
+  const NookPropertyDetailsScreen({super.key,required this.listing,this.onAuthRequired});
+  @override State<NookPropertyDetailsScreen> createState()=>_NookPropertyDetailsScreenState();
+}
+class _NookPropertyDetailsScreenState extends State<NookPropertyDetailsScreen>{
+  bool _saved=false,_saving=false;
+  @override void initState(){super.initState();_checkSaved();}
+  Map<String,dynamic> get p=>widget.listing;
+  List<String> get images=>(p['media_urls'] as List? ?? []).whereType<String>().toList();
+  void _loginRequired(){
+    showDialog<void>(context:context,builder:(c)=>AlertDialog(
+      title:const Text('Sign in to continue'),
+      content:const Text('Save, enquiry and visit requests need a signed-in NOOK tenant account.'),
+      actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Not now')),
+        FilledButton(onPressed:(){Navigator.pop(c);widget.onAuthRequired?.call();},
+          style:FilledButton.styleFrom(backgroundColor:_orange),child:const Text('Tenant login'))],
+    ));
+  }
+  Future<void> _checkSaved()async{
+    final user=Supabase.instance.client.auth.currentUser;
+    if(user==null)return;
+    try{
+      final r=await Supabase.instance.client.from('saved_properties')
+        .select('property_id').eq('property_id',p['id']).eq('user_id',user.id).maybeSingle();
+      if(mounted)setState(()=>_saved=r!=null);
+    }catch(_){}
+  }
+  Future<void> _toggleSaved()async{
+    final client=Supabase.instance.client,user=Supabase.instance.client.auth.currentUser;
+    if(user==null){_loginRequired();return;}
+    setState(()=>_saving=true);
+    try{
+      if(_saved){
+        await client.from('saved_properties').delete().eq('property_id',p['id']).eq('user_id',user.id);
+        if(mounted)setState(()=>_saved=false);
+      }else{
+        await client.from('saved_properties').insert({'property_id':p['id'],'user_id':user.id});
+        if(mounted)setState(()=>_saved=true);
+      }
+    }catch(_){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Could not update saved properties.')));
+    }finally{if(mounted)setState(()=>_saving=false);}
+  }
+  Future<String?> _messageDialog(String title,String hint)async{
+    final c=TextEditingController();
+    final result=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(
+      title:Text(title),content:TextField(controller:c,maxLines:4,
+        decoration:InputDecoration(hintText:hint,border:OutlineInputBorder(borderRadius:BorderRadius.circular(12)))),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,c.text.trim()),style:FilledButton.styleFrom(backgroundColor:_orange),child:const Text('Submit'))],
+    ));
+    c.dispose();return result;
+  }
+  Future<void> _enquire()async{
+    if(Supabase.instance.client.auth.currentUser==null){_loginRequired();return;}
+    final message=await _messageDialog('Send enquiry','Tell the owner what you would like to know.');
+    if(message==null)return;
+    try{
+      await Supabase.instance.client.functions.invoke('nook-marketplace',body:{
+        'action':'create_enquiry','property_id':p['id'],'message':message,'preferred_contact':'in_app',
+      });
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Enquiry sent to the property owner.')));
+    }on FunctionException catch(e){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Enquiry failed: ${e.details}')));
+    }
+  }
+  Future<void> _visit()async{
+    if(Supabase.instance.client.auth.currentUser==null){_loginRequired();return;}
+    final date=await showDatePicker(context:context,firstDate:DateTime.now().add(const Duration(days:1)),
+      lastDate:DateTime.now().add(const Duration(days:60)),initialDate:DateTime.now().add(const Duration(days:2)));
+    if(date==null)return;
+    final time=await showTimePicker(context:context,initialTime:const TimeOfDay(hour:11,minute:0));
+    if(time==null)return;
+    final requested=DateTime(date.year,date.month,date.day,time.hour,time.minute);
+    if(requested.isBefore(DateTime.now().add(const Duration(hours:1)))){
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Choose a visit time at least one hour from now.')));
+      return;
+    }
+    final message=await _messageDialog('Visit note','Add a short message for the owner (optional).')??'';
+    try{
+      await Supabase.instance.client.functions.invoke('nook-marketplace',body:{
+        'action':'request_visit','property_id':p['id'],'requested_at':requested.toIso8601String(),'message':message,
+      });
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Visit request sent. The owner will confirm the time.')));
+    }on FunctionException catch(e){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Visit request failed: ${e.details}')));
+    }
+  }
+  @override Widget build(BuildContext context){
+    final address=Map<String,dynamic>.from(p['address'] as Map? ?? {});
+    final rent=(p['starting_rent'] as num?)?.toDouble()??0;
+    final amenities=(p['amenities'] as List? ?? []).whereType<String>().toList();
+    return Scaffold(backgroundColor:_cream,
+      appBar:AppBar(backgroundColor:_cream,title:const Text('Property details'),
+        actions:[IconButton(onPressed:_toggleSaved,icon:Icon(_saved?Icons.bookmark:Icons.bookmark_border,color:_orange))]),
+      bottomNavigationBar:SafeArea(child:Padding(padding:const EdgeInsets.all(14),child:Row(children:[
+        Expanded(child:OutlinedButton(onPressed:_enquire,child:const Text('Enquire'))),
+        const SizedBox(width:10),Expanded(child:FilledButton(onPressed:_visit,
+          style:FilledButton.styleFrom(backgroundColor:_orange),child:const Text('Book a visit'))),
+      ]))),
+      body:ListView(padding:const EdgeInsets.fromLTRB(18,8,18,100),children:[
+        if(images.isEmpty)AspectRatio(aspectRatio:16/9,child:Container(
+          decoration:BoxDecoration(color:const Color(0xFFFFF0E5),borderRadius:BorderRadius.circular(18)),
+          child:const Icon(Icons.apartment_outlined,color:_orange,size:54)))
+        else SizedBox(height:230,child:PageView(children:images.map((url)=>Padding(
+          padding:const EdgeInsets.only(right:7),child:ClipRRect(borderRadius:BorderRadius.circular(17),
+            child:Image.network(url,fit:BoxFit.contain,errorBuilder:(_,__,___)=>
+              Container(color:const Color(0xFFFFF0E5),child:const Icon(Icons.broken_image_outlined,color:_orange))))).toList())),
+        const SizedBox(height:18),
+        Text(p['name']?.toString()??'Property',style:const TextStyle(color:_ink,fontSize:24,fontWeight:FontWeight.w900)),
+        const SizedBox(height:5),
+        Text([address['line1'],address['city']].where((x)=>x!=null&&x.toString().isNotEmpty).join(', '),
+          style:const TextStyle(color:_muted,fontSize:12)),
+        const SizedBox(height:10),
+        Text(rent>0?'Starting from ₹${rent.toStringAsFixed(0)} / month':'Contact owner for rent',
+          style:const TextStyle(color:_orange,fontSize:20,fontWeight:FontWeight.w900)),
+        const Divider(height:28),
+        Text(p['description']?.toString()??'',style:const TextStyle(color:_ink,fontSize:13,height:1.5)),
+        const SizedBox(height:18),
+        Wrap(spacing:9,runSpacing:9,children:[
+          if(p['bedrooms']!=null)_detailPill(Icons.bed_outlined,'${p['bedrooms']} bedrooms'),
+          if(p['bathrooms']!=null)_detailPill(Icons.bathtub_outlined,'${p['bathrooms']} bathrooms'),
+          if(p['area_sqft']!=null)_detailPill(Icons.square_foot,'${p['area_sqft']} sq ft'),
+          if(p['furnished_status']!=null)_detailPill(Icons.chair_outlined,p['furnished_status'].toString().replaceAll('_',' ')),
+        ]),
+        if(amenities.isNotEmpty)...[
+          const SizedBox(height:20),const Text('Amenities',style:TextStyle(color:_ink,fontSize:17,fontWeight:FontWeight.w900)),
+          const SizedBox(height:9),Wrap(spacing:8,runSpacing:8,children:amenities.map((x)=>Chip(
+            label:Text(x),backgroundColor:Colors.white,side:const BorderSide(color:_line))).toList()),
+        ],
+        const SizedBox(height:20),
+        Text('Listed by ${p['owner_name']??'Property owner'}',style:const TextStyle(color:_muted,fontSize:12)),
+        if((p['security_deposit'] as num?)!=null)
+          Text('Security deposit: ₹${(p['security_deposit'] as num).toStringAsFixed(0)}',
+            style:const TextStyle(color:_muted,fontSize:12)),
+      ]),
+    );
+  }
+  Widget _detailPill(IconData icon,String text)=>Container(
+    padding:const EdgeInsets.symmetric(horizontal:10,vertical:8),
+    decoration:BoxDecoration(color:Colors.white,border:Border.all(color:_line),borderRadius:BorderRadius.circular(12)),
+    child:Row(mainAxisSize:MainAxisSize.min,children:[Icon(icon,color:_orange,size:16),const SizedBox(width:5),
+      Text(text,style:const TextStyle(color:_ink,fontSize:10,fontWeight:FontWeight.w700))]),
+  );
 }
