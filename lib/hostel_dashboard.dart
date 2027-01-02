@@ -116,7 +116,13 @@ class _HostelOwnerDashboardState extends State<HostelOwnerDashboard> {
         .inFilter('membership_id',memberIds).order('created_at',ascending:false);
       for(final raw in billRows as List){
         final bill=Map<String,dynamic>.from(raw as Map);
-        final resident=members.where((m)=>m['id'].toString()==bill['membership_id'].toString()).firstOrNull;
+        Map<String,dynamic>? resident;
+        for(final candidate in members){
+          if(candidate['id'].toString()==bill['membership_id'].toString()){
+            resident=candidate;
+            break;
+          }
+        }
         if(resident==null)continue;
         final profile=Map<String,dynamic>.from(resident['profiles'] as Map? ?? {});
         fees.add({
