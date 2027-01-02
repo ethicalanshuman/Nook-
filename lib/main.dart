@@ -441,11 +441,11 @@ class _TenantRegistrationScreenState extends State<TenantRegistrationScreen> {
 
   Widget _input(TextEditingController c, String label, IconData icon,
       {TextInputType type = TextInputType.text,
-       String? Function(String?)? validator, Widget? suffix}) =>
+       String? Function(String?)? validator, Widget? suffix, bool obscure = false}) =>
     Padding(
       padding: const EdgeInsets.only(bottom: 13),
       child: TextFormField(
-        controller: c, keyboardType: type, validator: validator,
+        controller: c, keyboardType: type, validator: validator, obscureText: obscure,
         decoration: _decoration(label, icon, suffix: suffix),
       ),
     );
@@ -525,6 +525,7 @@ class _TenantRegistrationScreenState extends State<TenantRegistrationScreen> {
             validator: (v) => v == null || !RegExp(r'^[0-9]{10}$').hasMatch(v.trim())
               ? 'Enter a 10-digit mobile number' : null),
           _input(_password, 'Create password', Icons.lock_outline,
+            obscure: !_visible,
             validator: (v) => v == null || v.length < 8 ||
               !v.contains(RegExp(r'[A-Z]')) || !v.contains(RegExp(r'[a-z]')) ||
               !v.contains(RegExp(r'[0-9]')) || !v.contains(RegExp(r'[^A-Za-z0-9]'))
