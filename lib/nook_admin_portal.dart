@@ -89,13 +89,13 @@ class _NookAdminPortalScreenState extends State<NookAdminPortalScreen> {
     }
   }
   Future<void> _moderateListing(Map<String,dynamic> p,String status) async {
-    final yes=await _confirm('Update listing status?', 'Set ${p['name']} to ${status.toUpperCase()}?');
+    final yes=await _confirm('Update listing status?', 'Set ${p["name"]} to ${status.toUpperCase()}?');
     if(yes!=true)return;
     await _action('moderate_listing',{'property_id':p['id'],'status':status},
       'Listing status updated.');
   }
   Future<void> _moderateProvider(Map<String,dynamic> p,String status) async {
-    final yes=await _confirm('Update provider verification?', 'Set ${p['business_name']} to ${status.toUpperCase()}?');
+    final yes=await _confirm('Update provider verification?', 'Set ${p["business_name"]} to ${status.toUpperCase()}?');
     if(yes!=true)return;
     await _action('moderate_provider',{'provider_id':p['id'],'status':status},
       'Provider verification updated.');
@@ -228,7 +228,7 @@ class _NookAdminPortalScreenState extends State<NookAdminPortalScreen> {
         Row(children:[Expanded(child:Text(p['name']?.toString()??'Property',
           style:const TextStyle(color:_adminInk,fontWeight:FontWeight.w900))),
           _pill(p['status']?.toString()??'draft')]),
-        Text('${p['mode']} • ${p['category']} • Owner ${p['owner_id']}',style:const TextStyle(color:_adminMuted,fontSize:10)),
+        Text('${p["mode"]} • ${p["category"]} • Owner ${p["owner_id"]}',style:const TextStyle(color:_adminMuted,fontSize:10)),
         if(p['status']=='pending_review')Row(children:[
           TextButton(onPressed:()=>_moderateListing(p,'rejected'),child:const Text('Reject')),
           const Spacer(),FilledButton(style:FilledButton.styleFrom(backgroundColor:_adminOrange),
@@ -247,7 +247,7 @@ class _NookAdminPortalScreenState extends State<NookAdminPortalScreen> {
         Row(children:[Expanded(child:Text(p['business_name']?.toString()??'Provider',
           style:const TextStyle(color:_adminInk,fontWeight:FontWeight.w900))),
           _pill(p['verification_status']?.toString()??'pending')]),
-        Text('${p['city']} • ${p['phone']}',style:const TextStyle(color:_adminMuted,fontSize:11)),
+        Text('${p["city"]} • ${p["phone"]}',style:const TextStyle(color:_adminMuted,fontSize:11)),
         if(p['verification_status']=='pending')Row(children:[
           TextButton(onPressed:()=>_moderateProvider(p,'rejected'),child:const Text('Reject')),
           const Spacer(),FilledButton(style:FilledButton.styleFrom(backgroundColor:_adminOrange),
@@ -263,7 +263,7 @@ class _NookAdminPortalScreenState extends State<NookAdminPortalScreen> {
     const SizedBox(height:10),
     ..._users.map((u)=>Card(color:Colors.white,child:ListTile(
       title:Text(u['display_name']?.toString()??'User',style:const TextStyle(fontWeight:FontWeight.w800)),
-      subtitle:Text('${u['email']??''} • ${u['phone']??''} • ${u['workspace_type']??''}',
+      subtitle:Text('${u["email"]??""} • ${u["phone"]??""} • ${u["workspace_type"]??""}',
         style:const TextStyle(color:_adminMuted,fontSize:10)),
     ))),
   ]);
@@ -273,7 +273,7 @@ class _NookAdminPortalScreenState extends State<NookAdminPortalScreen> {
     ..._bookings.map((b)=>Card(color:Colors.white,child:ListTile(
       title:Text(b['issue_detail']?.toString()??'Service request',
         style:const TextStyle(fontWeight:FontWeight.w800)),
-      subtitle:Text('${b['status']} • ${b['service_address']}',
+      subtitle:Text('${b["status"]} • ${b["service_address"]}',
         style:const TextStyle(color:_adminMuted,fontSize:11)),
     ))),
   ]);
