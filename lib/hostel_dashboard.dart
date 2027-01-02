@@ -265,6 +265,17 @@ class _HostelOwnerDashboardState extends State<HostelOwnerDashboard> {
         FilledButton(onPressed:()=>a.text.trim().isEmpty?null:Navigator.pop(c,[a.text.trim(),b.text.trim()]),child:const Text('Save'))]));
     a.dispose();b.dispose();if(d!=null){_name=d[0];_city=d[1];_changed();}
   }
+  Future<void> _openJoinRequests() async {
+    if (_propertyId.isEmpty) {
+      _msg('Create your hostel property before reviewing resident requests.');
+      await _createHostel();
+      return;
+    }
+    await Navigator.push(context,MaterialPageRoute(
+      builder: (_) => _HostelJoinRequestsPage(propertyId:_propertyId),
+    ));
+  }
+
   Future<void> _utility(String kind) async {
     final records=switch(kind){'complaint'=>complaints,'notice'=>notices,_=>staff};
     final labels=switch(kind){'complaint'=>['Issue title','Description'], 'notice'=>['Notice title','Notice details'],_=>['Staff name','Role / designation','Phone number']};
@@ -421,6 +432,8 @@ class _HostelOwnerDashboardState extends State<HostelOwnerDashboard> {
       leading:const CircleAvatar(backgroundColor:Color(0xFFFFF0E5),child:Icon(Icons.apartment,color:_o)),
       title:Text(_name,style:const TextStyle(fontWeight:FontWeight.w900)),
       subtitle:Text(_city.isEmpty?'City not added':_city),trailing:const Icon(Icons.edit_outlined),onTap:_profile)),
+    _operation('Resident joining requests','Review code-based resident applications',Icons.person_add_alt_1,_openJoinRequests),
+    _operation('Resident joining requests','Approve or reject resident applications',Icons.person_add_alt_1,_openJoinRequests),
     _operation('Staff & warden','Maintain staff contact details',Icons.badge_outlined,()=>_utility('staff')),
     _operation('Notices','Create hostel notices',Icons.campaign_outlined,()=>_utility('notice')),
     _operation('Complaints','Track maintenance issues',Icons.handyman_outlined,()=>_utility('complaint')),
@@ -451,4 +464,203 @@ class _Legend extends StatelessWidget{
   @override Widget build(BuildContext c)=>Row(mainAxisSize:MainAxisSize.min,children:[
     Container(width:9,height:9,decoration:BoxDecoration(color:color,shape:BoxShape.circle)),
     const SizedBox(width:5),Text(text,style:const TextStyle(color:_muted,fontSize:10))]);
+}
+
+class _HostelJoinRequestsPage extends StatefulWidget {
+  final String propertyId;
+  const _HostelJoinRequestsPage({required this.propertyId});
+  @override
+  State<_HostelJoinRequestsPage> createState()=>_HostelJoinRequestsPageState();
+}
+
+class _HostelJoinRequestsPageState extends State<_HostelJoinRequestsPage> {
+  bool _loading=true;
+  String? _error;
+  String _mode='normal_rental';
+  List<Map<String,dynamic>> _requests=[];
+  List<Map<String,dynamic>> _units=[];
+  List<Map<String,dynamic>> _beds=[];
+
+  @override void initState(){super.initState();_load();}
+  Future<void> _load() async {
+    if(mounted)setState(()=>_loading=true);
+    try {
+      final response=await Supabase.instance.client.functions.invoke(
+        'nook-property-access',
+        body:{'action':'list_join_requests','property_id':widget.propertyId},
+      );
+      if(response.status<200||response.status>=300||response.data is! Map){
+        throw Exception('Unable to load requests.');
+      }
+      final data=Map<String,dynamic>.from(response.data as Map);
+      if(mounted)setState((){
+        _mode=data['mode']?.toString()??'normal_rental';
+        _requests=(data['requests'] as List? ?? []).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
+        _units=(data['units'] as List? ?? []).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
+        _beds=(data['available_beds'] as List? ?? []).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
+        _error=null;_loading=false;
+      });
+    }catch(_){
+      if(mounted)setState(()=>_loading=false);
+      _error='Requests could not be loaded. Check your connection and refresh.';
+    }
+  }
+
+  Future<void> _reject(Map<String,dynamic> request) async {
+    final yes=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
+      title:const Text('Reject joining request?'),
+      content:Text('Reject the request from ' + (request['tenant']?['display_name']?.toString()??'this resident') + '?'),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancel')),
+        FilledButton(style:FilledButton.styleFrom(backgroundColor:Colors.red),
+          onPressed:()=>Navigator.pop(c,true),child:const Text('Reject')),
+      ],
+    ));
+    if(yes!=true)return;
+    await _submitDecision(request,decision:'reject');
+  }
+
+  Future<void> _approve(Map<String,dynamic> request) async {
+    if(_units.isEmpty){_toast('Add a room or unit before approving a resident.');return;}
+    if(_mode=='hostel_pg'&&_beds.isEmpty){_toast('There are no vacant beds available.');return;}
+    String selectedUnit=_units.first['id'].toString();
+    if(_mode=='hostel_pg'){
+      selectedUnit=_beds.first['room_unit_id'].toString();
+    }
+    String? selectedBed=_mode=='hostel_pg'?_beds.first['id'].toString():null;
+    final rent=TextEditingController(text:(_units.firstWhere((u)=>u['id'].toString()==selectedUnit)['base_rent']??0).toString());
+    final deposit=TextEditingController(text:'0');
+    final form=GlobalKey<FormState>();
+    final result=await showDialog<Map<String,String>>(context:context,
+      builder:(c)=>StatefulBuilder(builder:(c,refresh)=>AlertDialog(
+        title:const Text('Approve & activate resident'),
+        content:Form(key:form,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+          DropdownButtonFormField<String>(
+            value:selectedUnit,isExpanded:true,decoration:const InputDecoration(labelText:'Room / unit'),
+            items:_units.map((u)=>DropdownMenuItem(
+              value:u['id'].toString(),child:Text(u['label'].toString()))).toList(),
+            onChanged:(v){
+              if(v==null)return;
+              refresh((){
+                selectedUnit=v;
+                final unit=_units.firstWhere((u)=>u['id'].toString()==v);
+                rent.text=(unit['base_rent']??0).toString();
+                if(_mode=='hostel_pg'){
+                  final available=_beds.where((b)=>b['room_unit_id'].toString()==v).toList();
+                  selectedBed=available.isEmpty?null:available.first['id'].toString();
+                }
+              });
+            },
+          ),
+          if(_mode=='hostel_pg') DropdownButtonFormField<String>(
+            value:selectedBed,isExpanded:true,decoration:const InputDecoration(labelText:'Vacant bed'),
+            items:_beds.where((b)=>b['room_unit_id'].toString()==selectedUnit).map((b)=>
+              DropdownMenuItem(value:b['id'].toString(),child:Text(b['label'].toString()))).toList(),
+            onChanged:(v)=>refresh(()=>selectedBed=v),
+          ),
+          TextFormField(controller:rent,keyboardType:const TextInputType.numberWithOptions(decimal:true),
+            decoration:const InputDecoration(labelText:'Monthly rent / fee (₹)'),
+            validator:(v){final n=double.tryParse(v??'');return n==null||n<0?'Enter a valid amount':null;}),
+          TextFormField(controller:deposit,keyboardType:const TextInputType.numberWithOptions(decimal:true),
+            decoration:const InputDecoration(labelText:'Security deposit (₹)'),
+            validator:(v){final n=double.tryParse(v??'');return n==null||n<0?'Enter a valid amount':null;}),
+        ]))),
+        actions:[
+          TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),
+          FilledButton(style:FilledButton.styleFrom(backgroundColor:_o),
+            onPressed:(){
+              if(!(form.currentState?.validate()??false))return;
+              if(_mode=='hostel_pg'&&selectedBed==null)return;
+              Navigator.pop(c,{'unit':selectedUnit,'bed':selectedBed??'',
+                'rent':rent.text.trim(),'deposit':deposit.text.trim()});
+            },child:const Text('Approve')),
+        ],
+      )),
+    );
+    rent.dispose();deposit.dispose();
+    if(result==null)return;
+    await _submitDecision(request,decision:'approve',unitId:result['unit'],
+      bedId:result['bed']!.isEmpty?null:result['bed'],
+      rent:double.tryParse(result['rent']!)??0,
+      deposit:double.tryParse(result['deposit']!)??0);
+  }
+
+  Future<void> _submitDecision(Map<String,dynamic> request,{
+    required String decision,String? unitId,String? bedId,double rent=0,double deposit=0,
+  }) async {
+    try{
+      final response=await Supabase.instance.client.functions.invoke('nook-property-access',body:{
+        'action':'decide_join_request','request_id':request['id'],
+        'decision':decision,'unit_id':unitId,'bed_id':bedId,
+        'rent_amount':rent,'security_deposit':deposit,
+      });
+      if(response.status<200||response.status>=300){
+        final data=response.data;
+        throw Exception(data is Map?data['error']?.toString():'Request failed');
+      }
+      _toast(decision=='approve'?'Resident approved and membership activated.':'Joining request rejected.');
+      await _load();
+    }on FunctionException catch(e){
+      _toast('Action failed: ' + e.details.toString());
+    }catch(e){
+      _toast(e.toString().replaceFirst('Exception: ',''));
+    }
+  }
+
+  void _toast(String text){
+    if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(text)));
+  }
+
+  @override Widget build(BuildContext context)=>Scaffold(
+    backgroundColor:_bg,
+    appBar:AppBar(backgroundColor:_bg,title:const Text('Resident joining requests'),
+      actions:[IconButton(onPressed:_load,icon:const Icon(Icons.refresh))]),
+    body:_loading?const Center(child:CircularProgressIndicator(color:_o)):
+      _error!=null?Center(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        Text(_error!,style:const TextStyle(color:_muted)),const SizedBox(height:12),
+        FilledButton(onPressed:_load,child:const Text('Try again')),
+      ])):RefreshIndicator(onRefresh:_load,child:ListView(padding:const EdgeInsets.all(16),
+        children:[
+          Text(_requests.where((r)=>r['status']=='pending').length.toString()+' pending requests',
+            style:const TextStyle(color:_ink,fontWeight:FontWeight.w900,fontSize:18)),
+          const SizedBox(height:12),
+          if(_requests.isEmpty)const Padding(padding:EdgeInsets.all(30),
+            child:Text('No joining requests yet.',textAlign:TextAlign.center,
+              style:TextStyle(color:_muted))),
+          ..._requests.map((r){
+            final tenant=Map<String,dynamic>.from(r['tenant'] as Map? ?? {});
+            final pending=r['status']=='pending';
+            return Card(color:Colors.white,child:Padding(padding:const EdgeInsets.all(14),
+              child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Row(children:[
+                  Expanded(child:Text(tenant['display_name']?.toString()??'Tenant',
+                    style:const TextStyle(color:_ink,fontWeight:FontWeight.w900,fontSize:16))),
+                  _status(r['status']?.toString()??'pending'),
+                ]),
+                const SizedBox(height:6),
+                Text(tenant['email']?.toString()??'',style:const TextStyle(color:_muted,fontSize:12)),
+                Text(tenant['phone']?.toString()??'',style:const TextStyle(color:_muted,fontSize:12)),
+                if((r['message']?.toString()??'').isNotEmpty)
+                  Padding(padding:const EdgeInsets.only(top:7),
+                    child:Text(r['message'].toString(),style:const TextStyle(color:_ink,fontSize:12))),
+                if(pending)Row(children:[
+                  TextButton(onPressed:()=>_reject(r),child:const Text('Reject',style:TextStyle(color:Colors.red))),
+                  const Spacer(),
+                  FilledButton(onPressed:()=>_approve(r),
+                    style:FilledButton.styleFrom(backgroundColor:_o),child:const Text('Review & approve')),
+                ]),
+              ]),
+            ));
+          }),
+        ])),
+  );
+
+  Widget _status(String value)=>Container(
+    padding:const EdgeInsets.symmetric(horizontal:9,vertical:5),
+    decoration:BoxDecoration(color:(value=='approved'?const Color(0xFF287A55):value=='rejected'?Colors.red:_o).withValues(alpha:.1),
+      borderRadius:BorderRadius.circular(20)),
+    child:Text(value.toUpperCase(),style:TextStyle(
+      color:value=='approved'?const Color(0xFF287A55):value=='rejected'?Colors.red:_o,
+      fontSize:9,fontWeight:FontWeight.w900)),
+  );
 }
