@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter/services.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 const _o=Color(0xFFF07832), _bg=Color(0xFFFFF8EF), _ink=Color(0xFF292521),
   _muted=Color(0xFF81766C), _line=Color(0xFFE8DFD3);
@@ -14,7 +16,7 @@ class _HostelOwnerDashboardState extends State<HostelOwnerDashboard> {
   static const _key='nook_hostel_workspace_v1';
   int _tab=0;
   bool _loading=true;
-  String _name='Your Hostel', _city='';
+  String _name='Your Hostel', _city='', _propertyId='';
   final rooms=<Map<String,dynamic>>[], residents=<Map<String,dynamic>>[],
     fees=<Map<String,dynamic>>[], complaints=<Map<String,dynamic>>[],
     notices=<Map<String,dynamic>>[], staff=<Map<String,dynamic>>[];
@@ -30,7 +32,7 @@ class _HostelOwnerDashboardState extends State<HostelOwnerDashboard> {
       final p=await SharedPreferences.getInstance(), raw=p.getString(_key);
       if(raw!=null){
         final d=jsonDecode(raw) as Map<String,dynamic>;
-        _name=d['name']?.toString()??_name; _city=d['city']?.toString()??'';
+        _name=d['name']?.toString()??_name; _city=d['city']?.toString()??''; _propertyId=d['propertyId']?.toString()??'';
         _restore(rooms,d['rooms']); _restore(residents,d['residents']);
         _restore(fees,d['fees']); _restore(complaints,d['complaints']);
         _restore(notices,d['notices']); _restore(staff,d['staff']);
@@ -43,7 +45,7 @@ class _HostelOwnerDashboardState extends State<HostelOwnerDashboard> {
   }
   Future<void> _save() async {
     final p=await SharedPreferences.getInstance();
-    await p.setString(_key,jsonEncode({'name':_name,'city':_city,'rooms':rooms,
+    await p.setString(_key,jsonEncode({'name':_name,'city':_city,'propertyId':_propertyId,'rooms':rooms,
       'residents':residents,'fees':fees,'complaints':complaints,'notices':notices,'staff':staff}));
   }
   void _changed(){if(mounted)setState((){});_save();}
@@ -69,6 +71,84 @@ class _HostelOwnerDashboardState extends State<HostelOwnerDashboard> {
         },child:const Text('Save'))]));
     for(final c in cs){c.dispose();}
     return result;
+  }
+
+  Future<void> _createHostel() async {
+    if (_propertyId.isNotEmpty) { _msg('This hostel workspace is already linked to a property.'); return; }
+    final d = await _formDialog('Create your hostel property', [
+      'Hostel name', 'City', 'Full address', 'Number of rooms', 'Total beds', 'Monthly fee per bed (₹)',
+    ]);
+    if (d == null) return;
+    final roomCount = int.tryParse(d['3'] ?? '') ?? 0;
+    final bedCount = int.tryParse(d['4'] ?? '') ?? 0;
+    final monthlyFee = double.tryParse(d['5'] ?? '') ?? -1;
+    if (roomCount < 1 || roomCount > 100 || bedCount < 1 || bedCount > 1000 ||
+        monthlyFee < 0 || d['0']!.trim().isEmpty || d['1']!.trim().isEmpty || d['2']!.trim().isEmpty) {
+      _msg('Check hostel name, address, room count, bed count and fee.'); return;
+    }
+    try {
+      final response = await Supabase.instance.client.functions.invoke('nook-property-access', body: {
+        'action':'create_property','name':d['0']!.trim(),'city':d['1']!.trim(),
+        'address':d['2']!.trim(),'category':'Hostel','mode':'hostel_pg',
+        'room_count':roomCount,'bed_count':bedCount,'monthly_fee':monthlyFee,
+      });
+      if (response.status < 200 || response.status >= 300 || response.data is! Map) {
+        throw Exception('Hostel could not be created.');
+      }
+      final payload = Map<String,dynamic>.from(response.data as Map);
+      final property = Map<String,dynamic>.from(payload['property'] as Map);
+      final id = property['id'].toString();
+      final client = Supabase.instance.client;
+      final unitRows = await client.from('units').select('id,label,capacity,base_rent')
+        .eq('property_id',id).order('created_at');
+      final mappedRooms=<Map<String,dynamic>>[];
+      for(final raw in unitRows as List){
+        final unit=Map<String,dynamic>.from(raw as Map);
+        final bedRows=await client.from('hostel_beds').select('id,label,status,monthly_fee')
+          .eq('room_unit_id',unit['id']).order('created_at');
+        mappedRooms.add({
+          'id':unit['id'],'name':unit['label'],'floor':'Floor not set',
+          'rent':(unit['base_rent'] as num).toDouble(),
+          'beds':(bedRows as List).map((rawBed){
+            final bed=Map<String,dynamic>.from(rawBed as Map);
+            return {'id':bed['id'],'label':bed['label'],
+              'status':bed['status']=='occupied'?'Occupied':
+                bed['status']=='reserved'?'Reserved':
+                bed['status']=='under_maintenance'?'Under Maintenance':'Vacant',
+              'residentId':''};
+          }).toList(),
+        });
+      }
+      _propertyId=id;_name=d['0']!.trim();_city=d['1']!.trim();
+      rooms..clear()..addAll(mappedRooms);
+      _changed();
+      final code=payload['building_code']?.toString()??'';
+      if(!mounted)return;
+      await showDialog<void>(context:context,barrierDismissible:false,builder:(dialogContext)=>AlertDialog(
+        title:const Text('Hostel created'),
+        content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+          const Text('Your hostel, rooms and beds have been saved. This joining code is shown once. Share it only with residents you want to invite.'),
+          const SizedBox(height:15),
+          Container(width:double.infinity,padding:const EdgeInsets.all(14),
+            decoration:BoxDecoration(color:const Color(0xFFFFF0E5),borderRadius:BorderRadius.circular(14)),
+            child:SelectableText(code,textAlign:TextAlign.center,
+              style:const TextStyle(fontSize:22,letterSpacing:2,fontWeight:FontWeight.w900))),
+        ]),
+        actions:[
+          TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('Close')),
+          FilledButton.icon(onPressed:()async{
+            await Clipboard.setData(ClipboardData(text:code));
+            if(dialogContext.mounted)ScaffoldMessenger.of(dialogContext).showSnackBar(
+              const SnackBar(content:Text('Joining code copied.')));
+          },style:FilledButton.styleFrom(backgroundColor:_o),
+            icon:const Icon(Icons.copy,size:16),label:const Text('Copy code')),
+        ],
+      ));
+    } on FunctionException catch(error) {
+      _msg('Hostel setup failed: ${error.details}');
+    } catch(_) {
+      _msg('Hostel setup could not be completed. Please try again.');
+    }
   }
 
   Future<void> _addRoom() async {
@@ -230,6 +310,7 @@ class _HostelOwnerDashboardState extends State<HostelOwnerDashboard> {
         const SizedBox(height:8),Text('${_vacant} vacant beds • ${residents.where((r)=>r['status']=='Active').length} active residents',
           style:const TextStyle(color:Color(0xFFE7D9CE),fontSize:11)),
       ])),
+    if(_propertyId.isEmpty) _operation('Set up your hostel','Create the hostel property, rooms and bed inventory',Icons.apartment_outlined,_createHostel),
     const SizedBox(height:16),Wrap(spacing:10,runSpacing:10,children:[
       _metric('Rooms','${rooms.length}',Icons.meeting_room_outlined),
       _metric('Occupied beds','${_occupied}',Icons.bed),
@@ -343,7 +424,9 @@ class _HostelOwnerDashboardState extends State<HostelOwnerDashboard> {
     _operation('Staff & warden','Maintain staff contact details',Icons.badge_outlined,()=>_utility('staff')),
     _operation('Notices','Create hostel notices',Icons.campaign_outlined,()=>_utility('notice')),
     _operation('Complaints','Track maintenance issues',Icons.handyman_outlined,()=>_utility('complaint')),
-    const SizedBox(height:12),const Text('Local preview only • OTP, account authentication and cloud sync are not connected.',
+    if(_propertyId.isEmpty) _operation('Create hostel property','Generate room inventory and a secure resident joining code',Icons.add_business_outlined,_createHostel),
+    if(_propertyId.isNotEmpty) Text('Connected property ID: '+_propertyId,style:const TextStyle(color:_muted,fontSize:10)),
+    const SizedBox(height:12),const Text('Hostel property is connected to Supabase. Other hostel records are being migrated from local preview to cloud storage.',
       style:TextStyle(color:_muted,fontSize:11,height:1.5)),
   ]);
   Widget _empty(String title,String sub,VoidCallback action)=>Container(padding:const EdgeInsets.all(22),
