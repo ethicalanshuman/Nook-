@@ -57,15 +57,7 @@ begin
         and i.indisvalid
         and i.indpred is null
         and i.indnkeyatts >= cardinality(fk.conkey)
-        and (
-          select array_agg(i2.attnum order by k.ord)
-          from unnest(fk.conkey) with ordinality k(attnum, ord)
-          join pg_attribute a2 on a2.attrelid = fk.conrelid and a2.attnum = k.attnum
-          join lateral (
-            select (i.indkey::smallint[])[k.ord] as attnum
-          ) i2 on true
-          where i2.attnum = k.attnum
-        ) = fk.conkey
+        and (i.indkey::smallint[])[1:cardinality(fk.conkey)] = fk.conkey
     ) then
       select string_agg(quote_ident(a.attname), ', ' order by k.ord)
         into cols
