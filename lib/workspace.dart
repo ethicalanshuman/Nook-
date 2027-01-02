@@ -406,7 +406,7 @@ class _NookDiscoverScreenState extends State<NookDiscoverScreen>{
     final q=_query.trim().toLowerCase();
     final items=_listings.where((p){
       final address=Map<String,dynamic>.from(p['address'] as Map? ?? {});
-      final text='${p['name']} ${p['category']} ${address['city']} ${address['line1']} ${p['description']}'.toLowerCase();
+      final text='${p["name"]} ${p["category"]} ${address["city"]} ${address["line1"]} ${p["description"]}'.toLowerCase();
       final matchesQuery=q.isEmpty||text.contains(q);
       final mode=p['mode'].toString();
       final matchesType=_type=='All'||
@@ -675,9 +675,9 @@ class _NookPropertyDetailsScreenState extends State<NookPropertyDetailsScreen>{
         Text(p['description']?.toString()??'',style:const TextStyle(color:_ink,fontSize:13,height:1.5)),
         const SizedBox(height:18),
         Wrap(spacing:9,runSpacing:9,children:[
-          if(p['bedrooms']!=null)_detailPill(Icons.bed_outlined,'${p['bedrooms']} bedrooms'),
-          if(p['bathrooms']!=null)_detailPill(Icons.bathtub_outlined,'${p['bathrooms']} bathrooms'),
-          if(p['area_sqft']!=null)_detailPill(Icons.square_foot,'${p['area_sqft']} sq ft'),
+          if(p['bedrooms']!=null)_detailPill(Icons.bed_outlined,'${p["bedrooms"]} bedrooms'),
+          if(p['bathrooms']!=null)_detailPill(Icons.bathtub_outlined,'${p["bathrooms"]} bathrooms'),
+          if(p['area_sqft']!=null)_detailPill(Icons.square_foot,'${p["area_sqft"]} sq ft'),
           if(p['furnished_status']!=null)_detailPill(Icons.chair_outlined,p['furnished_status'].toString().replaceAll('_',' ')),
         ]),
         if(amenities.isNotEmpty)...[
@@ -686,7 +686,7 @@ class _NookPropertyDetailsScreenState extends State<NookPropertyDetailsScreen>{
             label:Text(x),backgroundColor:Colors.white,side:const BorderSide(color:_line))).toList()),
         ],
         const SizedBox(height:20),
-        Text('Listed by ${p['owner_name']??'Property owner'}',style:const TextStyle(color:_muted,fontSize:12)),
+        Text('Listed by ${p["owner_name"]??"Property owner"}',style:const TextStyle(color:_muted,fontSize:12)),
         if((p['security_deposit'] as num?)!=null)
           Text('Security deposit: ₹${(p['security_deposit'] as num).toStringAsFixed(0)}',
             style:const TextStyle(color:_muted,fontSize:12)),
