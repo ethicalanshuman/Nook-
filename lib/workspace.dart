@@ -231,8 +231,8 @@ class _TenantDashboardScreenState extends State<TenantDashboardScreen> {
       ListView(padding: const EdgeInsets.fromLTRB(18, 14, 18, 28), children: [
         Row(children: [
           const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('NOOK', style: TextStyle(color: _orange, fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
-            Text('DISCOVER YOUR SPACE', style: TextStyle(color: _muted, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.7)),
+            SizedBox(width: 142, height: 38, child: CustomPaint(painter: NookWordmarkPainter())),
+            Text('Every space. One place.', style: TextStyle(color: _muted, fontSize: 10, fontWeight: FontWeight.w600)),
           ])),
           IconButton(onPressed: _searchTenantFeatures, tooltip: 'Search NOOK', icon: const Icon(Icons.search_rounded, color: _ink)),
           IconButton(onPressed: () => setState(() => _tab = 3), tooltip: 'Profile', icon: const CircleAvatar(backgroundColor: _ink, child: Icon(Icons.person_outline, color: _cream))),
@@ -240,14 +240,14 @@ class _TenantDashboardScreenState extends State<TenantDashboardScreen> {
         const SizedBox(height: 16),
         Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF39332E), Color(0xFF292521)]),
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF07832), Color(0xFFE96A25)]),
           boxShadow: const [BoxShadow(color: Color(0x29292521), blurRadius: 18, offset: Offset(0, 8))]),
           child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('FIND YOUR NEXT ADDRESS', style: TextStyle(color: Color(0xFFFFB17B), fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.7)),
+            Text('FIND YOUR NEXT ADDRESS', style: TextStyle(color: Color(0xFFFFF0E5), fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.7)),
             SizedBox(height: 12),
             Text('A space that\nfeels like yours.', style: TextStyle(color: _cream, fontSize: 28, height: 1.08, fontWeight: FontWeight.w800, letterSpacing: -.6)),
             SizedBox(height: 8),
-            Text('Explore places to live, stay and work.', style: TextStyle(color: Color(0xFFD8C7B8), fontSize: 12)),
+            Text('Explore places to live, stay and work.', style: TextStyle(color: Color(0xFFFFF2E8), fontSize: 12)),
           ])),
         const SizedBox(height: 18),
         TextField(onChanged: (v) => setState(() => _query = v), decoration: InputDecoration(
@@ -273,7 +273,7 @@ class _TenantDashboardScreenState extends State<TenantDashboardScreen> {
       const TenantWorkspaceSection(type: 'Payments'),
       const TenantWorkspaceSection(type: 'Profile'),
     ];
-    return Scaffold(backgroundColor: _cream, body: SafeArea(child: pages[_tab]), bottomNavigationBar: NavigationBar(backgroundColor: _ink, indicatorColor: const Color(0xFF5A4031), labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(color: states.contains(WidgetState.selected) ? const Color(0xFFFFB17B) : const Color(0xFFBDB0A4), fontWeight: FontWeight.w700, fontSize: 11)), selectedIndex: _tab, onDestinationSelected: (v) => setState(() => _tab = v), destinations: const [
+    return Scaffold(backgroundColor: _cream, body: SafeArea(child: pages[_tab]), bottomNavigationBar: NavigationBar(elevation: 10, backgroundColor: Colors.white, indicatorColor: const Color(0xFFFFE5D2), labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(color: states.contains(WidgetState.selected) ? _orange : _muted, fontWeight: FontWeight.w700, fontSize: 11)), selectedIndex: _tab, onDestinationSelected: (v) => setState(() => _tab = v), destinations: const [
       NavigationDestination(icon: Icon(Icons.search), label: 'Explore'),
       NavigationDestination(icon: Icon(Icons.calendar_month), label: 'Bookings'),
       NavigationDestination(icon: Icon(Icons.payments), label: 'Payments'),
