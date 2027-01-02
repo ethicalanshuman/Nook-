@@ -885,7 +885,7 @@ class _ResidentialBillingScreenState extends State<_ResidentialBillingScreen>{
     final start=DateTime.tryParse(t['startDate']??'');
     return start!=null&&start.day==today&&!billed.contains(t['id']);
    }).toList();
-   if(mounted)setState(()=>{_bills=bills,_due=due,_loading=false});
+   if(mounted)setState((){_bills=bills;_due=due;_loading=false;});
   }catch(_){
    if(mounted)setState(()=>_loading=false);
   }
@@ -938,6 +938,15 @@ class _ResidentialBillingScreenState extends State<_ResidentialBillingScreen>{
   }catch(_){_toast('Bill could not be created. Please try again.');}
  }
  void _toast(String s){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));}
+ Widget _field(TextEditingController c,String label,{bool numeric=false})=>Padding(
+  padding:const EdgeInsets.only(bottom:10),
+  child:TextFormField(controller:c,
+   keyboardType:numeric?const TextInputType.numberWithOptions(decimal:true):TextInputType.text,
+   validator:(v){final n=double.tryParse(v??'');return n==null||n<0?'Enter a valid non-negative amount':null;},
+   decoration:InputDecoration(labelText:label,filled:true,fillColor:Colors.white,
+    border:OutlineInputBorder(borderRadius:BorderRadius.circular(12)))),
+ );
+
  Widget _tenantCard(Map<String,String> t,{bool due=false}){
   return Card(color:Colors.white,child:Padding(padding:const EdgeInsets.all(13),child:Row(children:[
    CircleAvatar(backgroundColor:const Color(0xFFFFE5D2),
