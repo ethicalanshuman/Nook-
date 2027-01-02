@@ -59,15 +59,20 @@ class _HostelOwnerDashboardState extends State<HostelOwnerDashboard> {
     _city=address['city']?.toString()??_city;
     rooms.clear();residents.clear();fees.clear();complaints.clear();notices.clear();staff.clear();
 
-    final unitRows=await client.from('units').select('id,label,capacity,base_rent')
-      .eq('property_id',_propertyId).eq('is_active',true).order('created_at');
+    final floorRows=await client.from('units').select('id,label')
+      .eq('property_id',_propertyId).eq('unit_type','floor').eq('is_active',true);
+    final floorNames=<String,String>{for(final raw in floorRows as List)
+      (raw as Map)['id'].toString():(raw)['label'].toString()};
+    final unitRows=await client.from('units').select('id,label,capacity,base_rent,parent_unit_id')
+      .eq('property_id',_propertyId).eq('unit_type','room')
+      .eq('is_active',true).order('created_at');
     for(final raw in unitRows as List){
       final unit=Map<String,dynamic>.from(raw as Map);
       final bedRows=await client.from('hostel_beds')
         .select('id,label,status,monthly_fee')
         .eq('room_unit_id',unit['id']).eq('is_active',true).order('created_at');
       rooms.add({
-        'id':unit['id'],'name':unit['label'],'floor':'Floor not set',
+        'id':unit['id'],'name':unit['label'],'floor':floorNames[unit['parent_unit_id']?.toString()]??'Floor not set',
         'rent':(unit['base_rent'] as num).toDouble(),
         'beds':(bedRows as List).map((rawBed){
           final bed=Map<String,dynamic>.from(rawBed as Map);
@@ -556,7 +561,22 @@ class _HostelOwnerDashboardState extends State<HostelOwnerDashboard> {
       title:const Text('Hostel profile'),content:Column(mainAxisSize:MainAxisSize.min,children:[_field(a,'Hostel name'),_field(b,'City')]),
       actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),
         FilledButton(onPressed:()=>a.text.trim().isEmpty?null:Navigator.pop(c,[a.text.trim(),b.text.trim()]),child:const Text('Save'))]));
-    a.dispose();b.dispose();if(d!=null){_name=d[0];_city=d[1];_changed();}
+    a.dispose();b.dispose();
+    if(d!=null){
+      _name=d[0];_city=d[1];
+      if(_propertyId.isNotEmpty){
+        try{
+          await Supabase.instance.client.from('properties').update({
+            'name':_name,'address':{'city':_city},
+          }).eq('id',_propertyId);
+          await _syncHostelFromCloud();
+        }on PostgrestException catch(error){
+          _msg('Profile could not be updated: ${error.message}');
+          return;
+        }catch(_){_msg('Profile could not be updated.');return;}
+      }
+      _changed();
+    }
   }
   Future<void> _openJoinRequests() async {
     if (_propertyId.isEmpty) {
