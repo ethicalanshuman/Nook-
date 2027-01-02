@@ -550,6 +550,7 @@ class _OwnerRegistrationScreenState extends State<OwnerRegistrationScreen> {
   final _confirm = TextEditingController();
   String _ownerType = 'Hostel';
   bool _accepted = false;
+  bool _submitting = false;
   bool _showPassword = false;
   bool _showConfirm = false;
 
@@ -793,7 +794,7 @@ class _OwnerRegistrationScreenState extends State<OwnerRegistrationScreen> {
                           elevation: 0,
                           textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                         ),
-                        onPressed: () {
+                        onPressed: _submitting ? null : () async {
                           final valid = _formKey.currentState?.validate() ?? false;
                           if (!valid) return;
                           if (!_accepted) {
@@ -802,9 +803,46 @@ class _OwnerRegistrationScreenState extends State<OwnerRegistrationScreen> {
                             );
                             return;
                           }
-                          Navigator.push(context, MaterialPageRoute(builder: (_) => OtpVerificationScreen(phone: '+91 ' + _phone.text.trim(), workspaceType: _ownerType)));
+                          setState(() => _submitting = true);
+                          try {
+                            final response = await Supabase.instance.client.auth.signUp(
+                              email: _email.text.trim(),
+                              password: _password.text,
+                              data: {
+                                'role': 'owner',
+                                'display_name': _name.text.trim(),
+                                'phone': '+91 ${_phone.text.trim()}',
+                                'workspace_type': _ownerType == 'Hostel' ? 'hostel' : 'residential',
+                              },
+                            );
+                            if (!mounted) return;
+                            if (response.session != null) {
+                              await _enterUserWorkspace(context, 'owner');
+                            } else {
+                              Navigator.pushReplacement(context, MaterialPageRoute(
+                                builder: (_) => OwnerEmailConfirmationScreen(
+                                  email: _email.text.trim(),
+                                  workspaceType: _ownerType,
+                                ),
+                              ));
+                            }
+                          } on AuthException catch (error) {
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(error.message)),
+                              );
+                            }
+                          } catch (error) {
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Account creation could not be completed. Please try again.')),
+                              );
+                            }
+                          } finally {
+                            if (mounted) setState(() => _submitting = false);
+                          }
                         },
-                        child: const Text('Register Now'),
+                        child: Text(_submitting ? 'Creating account…' : 'Create Account'),
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -905,109 +943,110 @@ class _OrangeWavePainter extends CustomPainter {
 }
 
 
-class OtpVerificationScreen extends StatelessWidget {
-  final String phone;
+Future<void> _enterUserWorkspace(BuildContext context, String expectedRole) async {
+  final client = Supabase.instance.client;
+  final user = client.auth.currentUser;
+  if (user == null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Please sign in again.')),
+    );
+    return;
+  }
+  try {
+    final roleRows = await client.from('user_roles')
+        .select('role').eq('user_id', user.id);
+    final hasRole = (roleRows as List).any(
+      (row) => row['role'] == expectedRole,
+    );
+    if (!hasRole) {
+      await client.auth.signOut();
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('This account is not registered as a $expectedRole.')),
+        );
+      }
+      return;
+    }
+
+    Widget destination;
+    if (expectedRole == 'owner') {
+      final profile = await client.from('profiles')
+          .select('workspace_type').eq('id', user.id).maybeSingle();
+      destination = profile?['workspace_type'] == 'hostel'
+          ? const HostelOwnerDashboard()
+          : const OwnerDashboardScreen();
+    } else {
+      destination = const TenantDashboardScreen();
+    }
+    if (!context.mounted) return;
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => destination),
+      (route) => false,
+    );
+  } on PostgrestException catch (error) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message)),
+      );
+    }
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not load your account workspace. Please try again.')),
+      );
+    }
+  }
+}
+
+class OwnerEmailConfirmationScreen extends StatelessWidget {
+  final String email;
   final String workspaceType;
-  const OtpVerificationScreen({
-    super.key,
-    required this.phone,
-    this.workspaceType = 'Residential',
+  const OwnerEmailConfirmationScreen({
+    super.key, required this.email, required this.workspaceType,
   });
 
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: cream,
-    appBar: AppBar(
-      backgroundColor: cream,
-      leading: IconButton(
-        onPressed: () => Navigator.pop(context),
-        icon: const Icon(Icons.arrow_back, color: ink),
+    appBar: AppBar(backgroundColor: cream),
+    body: SafeArea(child: Center(child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 460),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          const SizedBox(width: 210, height: 58,
+            child: CustomPaint(painter: NookWordmarkPainter())),
+          const SizedBox(height: 32),
+          const Icon(Icons.mark_email_read_outlined, color: orange, size: 72),
+          const SizedBox(height: 18),
+          const Text('Confirm your email',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 12),
+          Text('Supabase has started account creation for $email. Complete the email confirmation requested by your account settings, then return here and sign in.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: muted, height: 1.5)),
+          const SizedBox(height: 18),
+          Container(width: double.infinity, padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: const Color(0xFFFFF0E5),
+              borderRadius: BorderRadius.circular(15)),
+            child: Text('Selected workspace: $workspaceType Owner\nPhone OTP is kept disabled as planned. Your account role and profile are created by the database trigger; no demo OTP is accepted.',
+              style: const TextStyle(color: ink, fontSize: 12, height: 1.5))),
+          const SizedBox(height: 24),
+          SizedBox(width: double.infinity, height: 52,
+            child: FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: orange,
+                foregroundColor: Colors.white, shape: const StadiumBorder()),
+              onPressed: () => Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(builder: (_) => const OwnerLoginScreen()),
+                (route) => false,
+              ),
+              child: const Text('Continue to owner login'),
+            )),
+        ]),
       ),
-    ),
-    body: SafeArea(
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SizedBox(height: 28),
-                const SizedBox(
-                  height: 62,
-                  child: CustomPaint(painter: NookWordmarkPainter()),
-                ),
-                const Center(
-                  child: Text('Every space. One place.', style: TextStyle(color: muted)),
-                ),
-                const SizedBox(height: 42),
-                const Icon(Icons.phonelink_lock_rounded, color: orange, size: 76),
-                const SizedBox(height: 20),
-                const Text(
-                  'Phone verification is paused',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Your selected number is $phone. Real OTP delivery is not connected in this preview build, so no code will be requested or falsely verified.',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: muted, height: 1.5),
-                ),
-                const SizedBox(height: 18),
-                Container(
-                  padding: const EdgeInsets.all(15),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFF0E5),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Text(
-                    'Workspace selected: $workspaceType Owner. Continue to explore the interface using local preview data. Account creation and cloud sync will be enabled with the authentication integration.',
-                    style: const TextStyle(color: ink, fontSize: 12, height: 1.5),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  height: 54,
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: orange,
-                      foregroundColor: Colors.white,
-                      shape: const StadiumBorder(),
-                    ),
-                    onPressed: () {
-                      final Widget dashboard = workspaceType == 'Hostel'
-                        ? const HostelOwnerDashboard()
-                        : const OwnerDashboardScreen();
-                      Navigator.pushAndRemoveUntil(
-                        context,
-                        MaterialPageRoute(builder: (_) => dashboard),
-                        (route) => route.isFirst,
-                      );
-                    },
-                    child: const Text(
-                      'Continue to preview dashboard',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.info_outline, color: orange, size: 17),
-                    SizedBox(width: 7),
-                    Text('Preview mode • No account has been created',
-                      style: TextStyle(color: muted, fontSize: 11)),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ),
+    ))),
   );
 }
 
@@ -1017,11 +1056,33 @@ class TenantLoginScreen extends StatefulWidget {
   State<TenantLoginScreen> createState() => _TenantLoginScreenState();
 }
 class _TenantLoginScreenState extends State<TenantLoginScreen> {
-  final _phone = TextEditingController();
+  final _email = TextEditingController();
   final _password = TextEditingController();
-  bool _visible = false;
+  bool _visible = false, _submitting = false;
   @override
-  void dispose() { _phone.dispose(); _password.dispose(); super.dispose(); }
+  void dispose() { _email.dispose(); _password.dispose(); super.dispose(); }
+  Future<void> _login() async {
+    if (!_email.text.trim().contains('@') || _password.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter your email address and password.')));
+      return;
+    }
+    setState(() => _submitting = true);
+    try {
+      await Supabase.instance.client.auth.signInWithPassword(
+        email: _email.text.trim(), password: _password.text,
+      );
+      if (mounted) await _enterUserWorkspace(context, 'tenant');
+    } on AuthException catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message)));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sign in failed. Please try again.')));
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: cream,
@@ -1042,9 +1103,9 @@ class _TenantLoginScreenState extends State<TenantLoginScreen> {
           const Text('Login to your NOOK tenant account', textAlign: TextAlign.center,
             style: TextStyle(color: muted, fontSize: 15)),
           const SizedBox(height: 34),
-          TextField(controller: _phone, keyboardType: TextInputType.phone,
-            decoration: InputDecoration(prefixIcon: const Icon(Icons.phone),
-              hintText: 'Mobile Number (+91)', filled: true, fillColor: Colors.white,
+          TextField(controller: _email, keyboardType: TextInputType.emailAddress,
+            decoration: InputDecoration(prefixIcon: const Icon(Icons.email_outlined),
+              hintText: 'Email Address', filled: true, fillColor: Colors.white,
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)))),
           const SizedBox(height: 14),
           TextField(controller: _password, obscureText: !_visible,
@@ -1057,17 +1118,9 @@ class _TenantLoginScreenState extends State<TenantLoginScreen> {
           SizedBox(height: 54, child: ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: orange,
               foregroundColor: Colors.white, shape: const StadiumBorder()),
-            onPressed: () {
-              if (_phone.text.trim().length != 10 || _password.text.isEmpty) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                  content: Text('Enter your 10-digit mobile number and password.')));
-                return;
-              }
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                content: Text('Tenant login UI is ready. Authentication backend is not connected yet.')));
-            },
-            child: const Text('Login', style: TextStyle(fontSize: 17,
-              fontWeight: FontWeight.w700)))),
+            onPressed: _submitting ? null : _login,
+            child: Text(_submitting ? 'Signing in…' : 'Login',
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)))),
         ]),
       ),
     ))),
@@ -1080,17 +1133,40 @@ class OwnerLoginScreen extends StatefulWidget {
   State<OwnerLoginScreen> createState() => _OwnerLoginScreenState();
 }
 class _OwnerLoginScreenState extends State<OwnerLoginScreen> {
-  final _phone = TextEditingController();
+  final _email = TextEditingController();
   final _password = TextEditingController();
-  bool _visible = false;
+  bool _visible = false, _submitting = false;
   @override
-  void dispose() { _phone.dispose(); _password.dispose(); super.dispose(); }
+  void dispose() { _email.dispose(); _password.dispose(); super.dispose(); }
+  Future<void> _login() async {
+    if (!_email.text.trim().contains('@') || _password.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter your email address and password.')));
+      return;
+    }
+    setState(() => _submitting = true);
+    try {
+      await Supabase.instance.client.auth.signInWithPassword(
+        email: _email.text.trim(), password: _password.text,
+      );
+      if (mounted) await _enterUserWorkspace(context, 'owner');
+    } on AuthException catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message)));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sign in failed. Please try again.')));
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: cream,
       appBar: AppBar(backgroundColor: cream, elevation: 0,
-        leading: IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: ink))),
+        leading: IconButton(onPressed: () => Navigator.pop(context),
+          icon: const Icon(Icons.arrow_back, color: ink))),
       body: SafeArea(child: Center(child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480),
@@ -1105,29 +1181,24 @@ class _OwnerLoginScreenState extends State<OwnerLoginScreen> {
             const Text('Login to your NOOK owner account', textAlign: TextAlign.center,
               style: TextStyle(color: muted, fontSize: 15)),
             const SizedBox(height: 34),
-            TextField(controller: _phone, keyboardType: TextInputType.phone,
-              decoration: InputDecoration(prefixIcon: const Icon(Icons.phone), hintText: 'Mobile Number (+91)',
-                filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)))),
+            TextField(controller: _email, keyboardType: TextInputType.emailAddress,
+              decoration: InputDecoration(prefixIcon: const Icon(Icons.email_outlined),
+                hintText: 'Email Address', filled: true, fillColor: Colors.white,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)))),
             const SizedBox(height: 14),
             TextField(controller: _password, obscureText: !_visible,
-              decoration: InputDecoration(prefixIcon: const Icon(Icons.lock), hintText: 'Password',
-                filled: true, fillColor: Colors.white,
+              decoration: InputDecoration(prefixIcon: const Icon(Icons.lock),
+                hintText: 'Password', filled: true, fillColor: Colors.white,
                 suffixIcon: IconButton(icon: Icon(_visible ? Icons.visibility : Icons.visibility_off),
                   onPressed: () => setState(() => _visible = !_visible)),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)))),
             const SizedBox(height: 24),
             SizedBox(height: 54, child: ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: orange, foregroundColor: Colors.white, shape: const StadiumBorder()),
-              onPressed: () {
-                if (_phone.text.trim().length != 10 || _password.text.isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                    content: Text('Enter your 10-digit mobile number and password.')));
-                  return;
-                }
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                  content: Text('Login screen is ready. Connect authentication backend to sign in.')));
-              },
-              child: const Text('Login', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)))),
+              style: ElevatedButton.styleFrom(backgroundColor: orange,
+                foregroundColor: Colors.white, shape: const StadiumBorder()),
+              onPressed: _submitting ? null : _login,
+              child: Text(_submitting ? 'Signing in…' : 'Login',
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)))),
           ])),
       ))),
     );
