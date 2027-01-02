@@ -32,8 +32,77 @@ class NookApp extends StatelessWidget {
     title: 'NOOK',
     debugShowCheckedModeBanner: false,
     theme: NookTheme.light,
-    home: const RoleSelectionScreen(),
+    home: const NookAuthGate(),
   );
+}
+
+class NookAuthGate extends StatefulWidget {
+  const NookAuthGate({super.key});
+  @override
+  State<NookAuthGate> createState() => _NookAuthGateState();
+}
+
+class _NookAuthGateState extends State<NookAuthGate> {
+  Widget? _destination;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreSession();
+  }
+
+  Future<void> _restoreSession() async {
+    Widget destination = const RoleSelectionScreen();
+    try {
+      final client = Supabase.instance.client;
+      final user = client.auth.currentUser;
+      if (user != null) {
+        final roles = await client.from('user_roles')
+          .select('role').eq('user_id', user.id);
+        final roleSet = (roles as List).map((r) => r['role'].toString()).toSet();
+        if (roleSet.contains('owner')) {
+          final profile = await client.from('profiles')
+            .select('workspace_type').eq('id', user.id).maybeSingle();
+          destination = profile?['workspace_type'] == 'hostel'
+            ? const HostelOwnerDashboard()
+            : const OwnerDashboardScreen();
+        } else if (roleSet.contains('tenant')) {
+          final prefs = await SharedPreferences.getInstance();
+          final pendingKey = 'nook_pending_join_code_' + (user.email ?? '').toLowerCase();
+          final pendingCode = prefs.getString(pendingKey);
+          if (pendingCode != null && pendingCode.isNotEmpty) {
+            try {
+              final result = await client.functions.invoke('nook-property-access',
+                body: {'action': 'join_property', 'building_code': pendingCode});
+              if (result.status >= 200 && result.status < 300) {
+                await prefs.remove(pendingKey);
+              }
+            } catch (_) {
+              // Keep the code saved so the tenant can retry after network/auth recovery.
+            }
+          }
+          destination = const TenantDashboardScreen();
+        }
+      }
+    } catch (_) {
+      // A missing or expired session returns to role selection, never to a fake workspace.
+      destination = const RoleSelectionScreen();
+    }
+    if (mounted) setState(() { _destination = destination; _loading = false; });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) {
+      return const Scaffold(
+        backgroundColor: cream,
+        body: Center(child: SizedBox(width: 190, height: 58,
+          child: CustomPaint(painter: NookWordmarkPainter()))),
+      );
+    }
+    return _destination ?? const RoleSelectionScreen();
+  }
 }
 
 class RoleSelectionScreen extends StatelessWidget {
