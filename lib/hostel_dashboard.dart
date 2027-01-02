@@ -1,0 +1,370 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+const _o=Color(0xFFF07832), _bg=Color(0xFFFFF8EF), _ink=Color(0xFF292521),
+  _muted=Color(0xFF81766C), _line=Color(0xFFE8DFD3);
+
+class HostelOwnerDashboard extends StatefulWidget {
+  const HostelOwnerDashboard({super.key});
+  @override State<HostelOwnerDashboard> createState()=>_HostelOwnerDashboardState();
+}
+
+class _HostelOwnerDashboardState extends State<HostelOwnerDashboard> {
+  static const _key='nook_hostel_workspace_v1';
+  int _tab=0;
+  bool _loading=true;
+  String _name='Your Hostel', _city='';
+  final rooms=<Map<String,dynamic>>[], residents=<Map<String,dynamic>>[],
+    fees=<Map<String,dynamic>>[], complaints=<Map<String,dynamic>>[],
+    notices=<Map<String,dynamic>>[], staff=<Map<String,dynamic>>[];
+
+  int get _beds=>rooms.fold(0,(n,r)=>n+((r['beds'] as List?)?.length??0));
+  int get _occupied=>rooms.fold(0,(n,r)=>n+(r['beds'] as List).where((b)=>b['status']=='Occupied').length);
+  int get _vacant=>rooms.fold(0,(n,r)=>n+(r['beds'] as List).where((b)=>b['status']=='Vacant').length);
+  double get _pending=>fees.where((f)=>f['status']=='Pending').fold(0.0,(n,f)=>n+(f['total'] as num).toDouble());
+
+  @override void initState(){super.initState();_load();}
+  Future<void> _load() async {
+    try {
+      final p=await SharedPreferences.getInstance(), raw=p.getString(_key);
+      if(raw!=null){
+        final d=jsonDecode(raw) as Map<String,dynamic>;
+        _name=d['name']?.toString()??_name; _city=d['city']?.toString()??'';
+        _restore(rooms,d['rooms']); _restore(residents,d['residents']);
+        _restore(fees,d['fees']); _restore(complaints,d['complaints']);
+        _restore(notices,d['notices']); _restore(staff,d['staff']);
+      }
+    } catch (_) {}
+    if(mounted)setState(()=>_loading=false);
+  }
+  void _restore(List<Map<String,dynamic>> target,dynamic data){
+    if(data is List)target.addAll(data.whereType<Map>().map((x)=>Map<String,dynamic>.from(x)));
+  }
+  Future<void> _save() async {
+    final p=await SharedPreferences.getInstance();
+    await p.setString(_key,jsonEncode({'name':_name,'city':_city,'rooms':rooms,
+      'residents':residents,'fees':fees,'complaints':complaints,'notices':notices,'staff':staff}));
+  }
+  void _changed(){if(mounted)setState((){});_save();}
+  void _msg(String s)=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));
+
+  Future<Map<String,String>?> _formDialog(String title,List<String> labels) async {
+    final cs=List.generate(labels.length,(_)=>TextEditingController());
+    final key=GlobalKey<FormState>();
+    final result=await showDialog<Map<String,String>>(context:context,builder:(c)=>AlertDialog(
+      title:Text(title),
+      content:Form(key:key,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,
+        children:List.generate(labels.length,(i)=>Padding(padding:const EdgeInsets.only(bottom:10),
+          child:TextFormField(controller:cs[i],
+            keyboardType:labels[i].contains('₹')||labels[i].toLowerCase().contains('beds')||labels[i].toLowerCase().contains('phone')
+              ? const TextInputType.numberWithOptions(decimal:true):TextInputType.text,
+            validator:(v)=>v==null||v.trim().isEmpty?'Required':null,
+            decoration:InputDecoration(labelText:labels[i],filled:true,fillColor:const Color(0xFFFFFCFA),
+              border:OutlineInputBorder(borderRadius:BorderRadius.circular(12))))))))),
+      actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),
+        FilledButton(style:FilledButton.styleFrom(backgroundColor:_o),onPressed:(){
+          if(!key.currentState!.validate())return;
+          Navigator.pop(c,{for(var i=0;i<labels.length;i++)'${i}':cs[i].text.trim()});
+        },child:const Text('Save'))]));
+    for(final c in cs){c.dispose();}
+    return result;
+  }
+
+  Future<void> _addRoom() async {
+    final d=await _formDialog('Create room',['Room / room number','Floor','Number of beds','Monthly fee per bed (₹)']);
+    if(d==null)return;
+    final count=int.tryParse(d['2']!)??0, rent=double.tryParse(d['3']!)??-1;
+    if(count<1||count>50||rent<0){_msg('Enter a valid bed count and monthly fee.');return;}
+    rooms.add({'id':DateTime.now().microsecondsSinceEpoch.toString(),'name':d['0'],
+      'floor':d['1'],'rent':rent,'beds':List.generate(count,(i)=>{'label':'Bed ${i+1}','status':'Vacant','residentId':''})});
+    _changed();
+  }
+  Future<void> _addResident() async {
+    if(_vacant==0){_msg('Add a vacant bed before admitting a resident.');return;}
+    final options=<String,Map<String,dynamic>>{};
+    for(final r in rooms){for(final b in (r['beds'] as List)){
+      if(b['status']=='Vacant')options['${r['id']}|${b['label']}']={'room':r,'bed':b};
+    }}
+    String selected=options.keys.first;
+    final name=TextEditingController(),phone=TextEditingController(),deposit=TextEditingController(text:'0');
+    final key=GlobalKey<FormState>();
+    final d=await showDialog<Map<String,String>>(context:context,builder:(c)=>StatefulBuilder(builder:(c,ss)=>AlertDialog(
+      title:const Text('Admit resident'),
+      content:Form(key:key,child:Column(mainAxisSize:MainAxisSize.min,children:[
+        _field(name,'Resident full name'),_field(phone,'Phone number',numeric:true),_field(deposit,'Security deposit (₹)',numeric:true),
+        DropdownButtonFormField<String>(value:selected,isExpanded:true,decoration:const InputDecoration(labelText:'Allocate bed'),
+          items:options.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text('${e.value['room']['name']} • ${e.value['bed']['label']}'))).toList(),
+          onChanged:(v){if(v!=null)ss(()=>selected=v);}),
+      ])),
+      actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),
+        FilledButton(style:FilledButton.styleFrom(backgroundColor:_o),onPressed:(){
+          if(!key.currentState!.validate())return;
+          Navigator.pop(c,{'name':name.text.trim(),'phone':phone.text.trim(),'deposit':deposit.text.trim(),'bed':selected});
+        },child:const Text('Admit'))])));
+    name.dispose();phone.dispose();deposit.dispose();
+    if(d==null)return;
+    final target=options[d['bed']]!, room=target['room'] as Map<String,dynamic>, bed=target['bed'] as Map;
+    final id=DateTime.now().microsecondsSinceEpoch.toString();
+    bed['status']='Occupied';bed['residentId']=id;
+    residents.insert(0,{'id':id,'name':d['name'],'phone':d['phone'],'deposit':double.tryParse(d['deposit']!)??0,
+      'room':room['name'],'floor':room['floor'],'bed':bed['label'],'status':'Active','joinedAt':DateTime.now().toIso8601String()});
+    _changed();
+  }
+  Future<void> _checkout(Map<String,dynamic> r) async {
+    final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
+      title:const Text('Confirm check-out'),
+      content:Text('Check out ${r['name']} and make the assigned bed vacant?'),
+      actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancel')),
+        FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Confirm'))]));
+    if(ok!=true)return;
+    r['status']='Checked out';r['checkedOutAt']=DateTime.now().toIso8601String();
+    for(final room in rooms){for(final b in (room['beds'] as List)){
+      if(b['residentId']==r['id']){b['status']='Vacant';b['residentId']='';}
+    }}
+    _changed();
+  }
+  Future<void> _bedAction(Map<String,dynamic> room,Map bed) async {
+    final status=await showModalBottomSheet<String>(context:context,showDragHandle:true,builder:(c)=>SafeArea(
+      child:Column(mainAxisSize:MainAxisSize.min,children:[
+        ListTile(title:Text('${room['name']} • ${bed['label']}'),subtitle:Text('${bed['status']}')),
+        for(final s in ['Vacant','Reserved','Under Maintenance'])
+          ListTile(title:Text('Set ${s}'),leading:const Icon(Icons.bed_outlined,color:_o),onTap:()=>Navigator.pop(c,s)),
+        if(bed['status']=='Occupied')ListTile(title:const Text('Check out resident'),leading:const Icon(Icons.logout,color:Colors.red),onTap:()=>Navigator.pop(c,'Checkout')),
+      ])));
+    if(status==null)return;
+    if(status=='Checkout'){
+      final resident=residents.where((r)=>r['id']==bed['residentId']).firstOrNull;
+      if(resident!=null){resident['status']='Checked out';resident['checkedOutAt']=DateTime.now().toIso8601String();}
+      bed['status']='Vacant';bed['residentId']='';
+    }else{bed['status']=status;if(status=='Vacant')bed['residentId']='';}
+    _changed();
+  }
+  Future<void> _createFee() async {
+    final active=residents.where((r)=>r['status']=='Active').toList();
+    if(active.isEmpty){_msg('Admit a resident first.');return;}
+    final base=TextEditingController(),power=TextEditingController(text:'0'),mess=TextEditingController(text:'0');
+    String id=active.first['id'].toString();
+    final key=GlobalKey<FormState>();
+    final d=await showDialog<Map<String,String>>(context:context,builder:(c)=>StatefulBuilder(builder:(c,ss)=>AlertDialog(
+      title:const Text('Create monthly hostel fee'),
+      content:Form(key:key,child:Column(mainAxisSize:MainAxisSize.min,children:[
+        DropdownButtonFormField<String>(value:id,isExpanded:true,decoration:const InputDecoration(labelText:'Resident'),
+          items:active.map((r)=>DropdownMenuItem(value:r['id'].toString(),child:Text('${r['name']} • ${r['room']}'))).toList(),
+          onChanged:(v){if(v!=null)ss(()=>id=v);}),
+        _field(base,'Hostel fee (₹)',numeric:true),_field(power,'Electricity (₹)',numeric:true),_field(mess,'Mess charges (₹)',numeric:true),
+      ])),
+      actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),
+        FilledButton(style:FilledButton.styleFrom(backgroundColor:_o),onPressed:(){
+          if(!key.currentState!.validate())return;
+          Navigator.pop(c,{'id':id,'base':base.text.trim(),'power':power.text.trim(),'mess':mess.text.trim()});
+        },child:const Text('Create fee'))])));
+    base.dispose();power.dispose();mess.dispose();if(d==null)return;
+    final resident=active.firstWhere((r)=>r['id']==d['id']);
+    final a=double.tryParse(d['base']!)??0,b=double.tryParse(d['power']!)??0,c=double.tryParse(d['mess']!)??0;
+    fees.insert(0,{'id':DateTime.now().microsecondsSinceEpoch.toString(),'residentId':resident['id'],
+      'resident':resident['name'],'unit':'${resident['room']} • ${resident['bed']}',
+      'month':'${_month(DateTime.now())} ${DateTime.now().year}',
+      'hostel':a,'electricity':b,'mess':c,'total':a+b+c,'status':'Pending'});
+    _changed();
+  }
+  Future<void> _markPaid(Map<String,dynamic> f) async {
+    final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
+      title:const Text('Confirm payment received?'),
+      content:Text('Mark ₹${(f['total'] as num).toStringAsFixed(2)} received from ${f['resident']}?'),
+      actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancel')),
+        FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Confirm'))]));
+    if(ok==true){f['status']='Paid';f['paidAt']=DateTime.now().toIso8601String();_changed();}
+  }
+  Future<void> _profile() async {
+    final a=TextEditingController(text:_name),b=TextEditingController(text:_city);
+    final d=await showDialog<List<String>>(context:context,builder:(c)=>AlertDialog(
+      title:const Text('Hostel profile'),content:Column(mainAxisSize:MainAxisSize.min,children:[_field(a,'Hostel name'),_field(b,'City')]),
+      actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),
+        FilledButton(onPressed:()=>a.text.trim().isEmpty?null:Navigator.pop(c,[a.text.trim(),b.text.trim()]),child:const Text('Save'))]));
+    a.dispose();b.dispose();if(d!=null){_name=d[0];_city=d[1];_changed();}
+  }
+  Future<void> _utility(String kind) async {
+    final records=switch(kind){'complaint'=>complaints,'notice'=>notices,_=>staff};
+    final labels=switch(kind){'complaint'=>['Issue title','Description'], 'notice'=>['Notice title','Notice details'],_=>['Staff name','Role / designation','Phone number']};
+    final d=await _formDialog(switch(kind){'complaint'=>'New complaint','notice'=>'New notice',_=>'Add staff'},labels);
+    if(d==null)return;
+    records.insert(0,{'title':d['0'],'description':d['1'],'name':d['0'],'role':d['1'],
+      'phone':d['2']??'','status':'Open','createdAt':DateTime.now().toIso8601String()});
+    _changed();
+  }
+
+  @override Widget build(BuildContext context){
+    final pages=[_home(),_roomsPage(),_residentsPage(),_paymentsPage(),_profilePage()];
+    return Scaffold(backgroundColor:_bg,body:_loading?const Center(child:CircularProgressIndicator(color:_o)):
+      SafeArea(child:pages[_tab]),
+      bottomNavigationBar:NavigationBar(backgroundColor:Colors.white,indicatorColor:const Color(0xFFFFE5D2),
+        selectedIndex:_tab,onDestinationSelected:(v)=>setState(()=>_tab=v),
+        destinations:const [
+          NavigationDestination(icon:Icon(Icons.grid_view_rounded),label:'Home'),
+          NavigationDestination(icon:Icon(Icons.bed_outlined),label:'Rooms'),
+          NavigationDestination(icon:Icon(Icons.people_alt_outlined),label:'Residents'),
+          NavigationDestination(icon:Icon(Icons.payments_outlined),label:'Payments'),
+          NavigationDestination(icon:Icon(Icons.person_outline),label:'Profile'),
+        ]));
+  }
+  Widget _home()=>ListView(padding:const EdgeInsets.fromLTRB(18,16,18,28),children:[
+    Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const Text('NOOK HOSTEL',style:TextStyle(color:_o,fontSize:10,letterSpacing:1.7,fontWeight:FontWeight.w900)),
+      Text(_name,style:const TextStyle(color:_ink,fontSize:24,fontWeight:FontWeight.w900)),
+      if(_city.isNotEmpty)Text(_city,style:const TextStyle(color:_muted,fontSize:12)),
+    ])),IconButton(onPressed:()=>_utility('notice'),icon:const Icon(Icons.notifications_none)),
+      CircleAvatar(backgroundColor:const Color(0xFFFFE5D2),child:IconButton(onPressed:_profile,icon:const Icon(Icons.person_outline,color:_ink)))]),
+    const SizedBox(height:18),
+    Container(padding:const EdgeInsets.all(19),decoration:BoxDecoration(color:_ink,borderRadius:BorderRadius.circular(22)),
+      child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        const Text('BED OCCUPANCY',style:TextStyle(color:Color(0xFFFFC49E),fontSize:10,letterSpacing:1.5,fontWeight:FontWeight.w800)),
+        const SizedBox(height:12),Row(crossAxisAlignment:CrossAxisAlignment.end,children:[
+          Text('${_occupied}',style:const TextStyle(color:Colors.white,fontSize:40,fontWeight:FontWeight.w900)),
+          Text(' / ${_beds} beds occupied',style:const TextStyle(color:Color(0xFFE7D9CE),fontSize:12)),
+          const Spacer(),Text(_beds==0?'—':'${(_occupied*100/_beds).round()}%',style:const TextStyle(color:Color(0xFFFFC49E),fontWeight:FontWeight.w900,fontSize:19)),
+        ]),
+        const SizedBox(height:12),ClipRRect(borderRadius:BorderRadius.circular(20),child:LinearProgressIndicator(
+          minHeight:8,value:_beds==0?0:_occupied/_beds,backgroundColor:Colors.white24,color:_o)),
+        const SizedBox(height:8),Text('${_vacant} vacant beds • ${residents.where((r)=>r['status']=='Active').length} active residents',
+          style:const TextStyle(color:Color(0xFFE7D9CE),fontSize:11)),
+      ])),
+    const SizedBox(height:16),Wrap(spacing:10,runSpacing:10,children:[
+      _metric('Rooms','${rooms.length}',Icons.meeting_room_outlined),
+      _metric('Occupied beds','${_occupied}',Icons.bed),
+      _metric('Vacant beds','${_vacant}',Icons.bed_outlined),
+      _metric('Pending fees','${fees.where((f)=>f['status']=='Pending').length}',Icons.receipt_long_outlined),
+    ]),
+    const SizedBox(height:22),const Text('Quick actions',style:TextStyle(color:_ink,fontSize:19,fontWeight:FontWeight.w900)),
+    const SizedBox(height:9),Row(children:[
+      Expanded(child:_action('Add room',Icons.add_home_work_outlined,_addRoom)),
+      const SizedBox(width:8),Expanded(child:_action('Admit resident',Icons.person_add_alt_1,_addResident)),
+      const SizedBox(width:8),Expanded(child:_action('Create fee',Icons.receipt_long_outlined,_createFee)),
+    ]),
+    const SizedBox(height:23),const Text('Hostel operations',style:TextStyle(color:_ink,fontSize:19,fontWeight:FontWeight.w900)),
+    _operation('Complaints & maintenance','Track and resolve resident issues',Icons.handyman_outlined,()=>_utility('complaint')),
+    _operation('Notices','Share updates with hostel residents',Icons.campaign_outlined,()=>_utility('notice')),
+    _operation('Staff & warden','Maintain the hostel team directory',Icons.badge_outlined,()=>_utility('staff')),
+    _operation('Occupancy report','Room-wise bed availability',Icons.analytics_outlined,()=>setState(()=>_tab=1)),
+    const SizedBox(height:12),const Text('Preview workspace • records are saved on this device',
+      textAlign:TextAlign.center,style:TextStyle(color:_muted,fontSize:10)),
+  ]);
+  Widget _metric(String title,String value,IconData icon)=>SizedBox(width:(MediaQuery.sizeOf(context).width-46)/2,
+    child:Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,
+      borderRadius:BorderRadius.circular(17),border:Border.all(color:_line)),
+      child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Icon(icon,color:_o),const SizedBox(height:8),Text(value,style:const TextStyle(color:_ink,fontSize:24,fontWeight:FontWeight.w900)),
+        Text(title,style:const TextStyle(color:_muted,fontSize:11)),
+      ])));
+  Widget _action(String title,IconData icon,VoidCallback fn)=>InkWell(onTap:fn,borderRadius:BorderRadius.circular(14),
+    child:Container(padding:const EdgeInsets.symmetric(vertical:13,horizontal:5),decoration:BoxDecoration(
+      color:Colors.white,borderRadius:BorderRadius.circular(14),border:Border.all(color:_line)),
+      child:Column(children:[Icon(icon,color:_o),const SizedBox(height:6),Text(title,textAlign:TextAlign.center,
+        style:const TextStyle(color:_ink,fontWeight:FontWeight.w800,fontSize:10))])));
+  Widget _operation(String title,String sub,IconData icon,VoidCallback fn)=>Card(color:Colors.white,
+    child:ListTile(onTap:fn,leading:CircleAvatar(backgroundColor:const Color(0xFFFFF0E5),child:Icon(icon,color:_o)),
+      title:Text(title,style:const TextStyle(color:_ink,fontWeight:FontWeight.w800)),
+      subtitle:Text(sub,style:const TextStyle(color:_muted,fontSize:11)),trailing:const Icon(Icons.chevron_right)));
+  Widget _roomsPage()=>ListView(padding:const EdgeInsets.all(18),children:[
+    Row(children:[const Expanded(child:Text('Rooms & beds',style:TextStyle(color:_ink,fontSize:25,fontWeight:FontWeight.w900))),
+      FilledButton.icon(onPressed:_addRoom,style:FilledButton.styleFrom(backgroundColor:_o),
+        icon:const Icon(Icons.add,size:18),label:const Text('Add room'))]),
+    const SizedBox(height:5),Text('${_beds} total • ${_occupied} occupied • ${_vacant} vacant',style:const TextStyle(color:_muted,fontSize:12)),
+    const SizedBox(height:14),
+    if(rooms.isEmpty)_empty('No rooms added','Create a room and set its bed capacity.',_addRoom),
+    ...rooms.map((r){final bs=r['beds'] as List;return Card(color:Colors.white,child:Padding(padding:const EdgeInsets.all(14),
+      child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text('${r['name']}',style:const TextStyle(color:_ink,fontWeight:FontWeight.w900,fontSize:16)),
+        Text('${r['floor']} • ₹${(r['rent'] as num).toStringAsFixed(0)} / bed',style:const TextStyle(color:_muted,fontSize:11)),
+        const SizedBox(height:12),Wrap(spacing:8,runSpacing:8,children:bs.map<Widget>((raw){
+          final b=raw as Map;final s=b['status'].toString();
+          final c=s=='Occupied'?_o:s=='Reserved'?const Color(0xFFB7791F):s=='Under Maintenance'?const Color(0xFFB5473C):const Color(0xFF287A55);
+          return InkWell(onTap:()=>_bedAction(r,b),borderRadius:BorderRadius.circular(12),
+            child:Container(padding:const EdgeInsets.all(9),decoration:BoxDecoration(color:c.withValues(alpha:.09),
+              border:Border.all(color:c.withValues(alpha:.35)),borderRadius:BorderRadius.circular(12)),
+              child:Column(children:[Icon(Icons.bed_outlined,color:c,size:18),Text('${b['label']}',style:TextStyle(color:c,fontWeight:FontWeight.w800,fontSize:10)),
+                Text(s,style:TextStyle(color:c,fontSize:8))])));
+        }).toList()),
+      ])));}),
+    const SizedBox(height:12),const Wrap(spacing:12,runSpacing:8,children:[
+      _Legend(color:Color(0xFF287A55),text:'Vacant'),_Legend(color:_o,text:'Occupied'),
+      _Legend(color:Color(0xFFB7791F),text:'Reserved'),_Legend(color:Color(0xFFB5473C),text:'Under Maintenance'),
+    ]),
+  ]);
+  Widget _residentsPage()=>ListView(padding:const EdgeInsets.all(18),children:[
+    Row(children:[const Expanded(child:Text('Residents',style:TextStyle(color:_ink,fontSize:25,fontWeight:FontWeight.w900))),
+      FilledButton.icon(onPressed:_addResident,style:FilledButton.styleFrom(backgroundColor:_o),
+        icon:const Icon(Icons.person_add_alt_1,size:17),label:const Text('Admit'))]),
+    const SizedBox(height:6),Text('${residents.where((r)=>r['status']=='Active').length} active • ${residents.where((r)=>r['status']!='Active').length} past residents',
+      style:const TextStyle(color:_muted,fontSize:12)),const SizedBox(height:14),
+    if(residents.isEmpty)_empty('No residents yet','Admit a resident and allocate a vacant bed.',_addResident),
+    ...residents.map((r)=>Card(color:Colors.white,child:ListTile(
+      leading:CircleAvatar(backgroundColor:const Color(0xFFFFE5D2),child:Text(r['name'].toString().substring(0,1).toUpperCase(),
+        style:const TextStyle(color:_o,fontWeight:FontWeight.w900))),
+      title:Text('${r['name']}',style:const TextStyle(color:_ink,fontWeight:FontWeight.w800)),
+      subtitle:Text('${r['room']} • ${r['bed']}\\n${r['phone']} • ${r['status']}',style:const TextStyle(color:_muted,fontSize:11,height:1.5)),
+      isThreeLine:true,trailing:r['status']=='Active'?PopupMenuButton<String>(
+        onSelected:(v){if(v=='checkout')_checkout(r);},itemBuilder:(_)=>const [PopupMenuItem(value:'checkout',child:Text('Check out'))]):null,
+    ))),
+  ]);
+  Widget _paymentsPage()=>ListView(padding:const EdgeInsets.all(18),children:[
+    Row(children:[const Expanded(child:Text('Hostel payments',style:TextStyle(color:_ink,fontSize:25,fontWeight:FontWeight.w900))),
+      FilledButton.icon(onPressed:_createFee,style:FilledButton.styleFrom(backgroundColor:_o),
+        icon:const Icon(Icons.add,size:18),label:const Text('Create fee'))]),
+    const SizedBox(height:12),Container(padding:const EdgeInsets.all(15),decoration:BoxDecoration(
+      color:const Color(0xFFFFEBDD),borderRadius:BorderRadius.circular(17)),
+      child:Row(children:[const Expanded(child:Text('Pending collection',style:TextStyle(color:_muted,fontWeight:FontWeight.w700))),
+        Text('₹${_pending.toStringAsFixed(0)}',style:const TextStyle(color:_ink,fontSize:24,fontWeight:FontWeight.w900))])),
+    const SizedBox(height:14),if(fees.isEmpty)_empty('No fee records','Create a fee for an active resident.',_createFee),
+    ...fees.map((f)=>Card(color:Colors.white,child:Padding(padding:const EdgeInsets.all(14),child:Column(children:[
+      Row(children:[Expanded(child:Text('${f['resident']}',style:const TextStyle(color:_ink,fontWeight:FontWeight.w900))),
+        _pill('${f['status']}')]),
+      Align(alignment:Alignment.centerLeft,child:Text('${f['unit']} • ${f['month']}',style:const TextStyle(color:_muted,fontSize:11))),
+      _feeLine('Hostel fee',f['hostel']),_feeLine('Electricity',f['electricity']),_feeLine('Mess charges',f['mess']),
+      const Divider(),Row(children:[const Expanded(child:Text('Total',style:TextStyle(fontWeight:FontWeight.w900))),
+        Text('₹${(f['total'] as num).toStringAsFixed(2)}',style:const TextStyle(color:_ink,fontWeight:FontWeight.w900,fontSize:17))]),
+      if(f['status']=='Pending')Align(alignment:Alignment.centerRight,child:TextButton.icon(
+        onPressed:()=>_markPaid(f),icon:const Icon(Icons.check_circle_outline),label:const Text('Mark received'),
+        style:TextButton.styleFrom(foregroundColor:_o))),
+    ])))),
+    const SizedBox(height:8),const Text('Preview ledger only — not a verified payment statement.',style:TextStyle(color:_muted,fontSize:10)),
+  ]);
+  Widget _feeLine(String label,dynamic amount)=>Padding(padding:const EdgeInsets.only(top:5),
+    child:Row(children:[Expanded(child:Text(label,style:const TextStyle(color:_muted,fontSize:12))),
+      Text('₹${(amount as num).toStringAsFixed(2)}',style:const TextStyle(color:_ink,fontSize:12,fontWeight:FontWeight.w600))]));
+  Widget _profilePage()=>ListView(padding:const EdgeInsets.all(18),children:[
+    const Text('Hostel profile',style:TextStyle(color:_ink,fontSize:25,fontWeight:FontWeight.w900)),
+    const SizedBox(height:6),const Text('Your separate hostel owner workspace.',style:TextStyle(color:_muted,fontSize:12)),
+    const SizedBox(height:16),Card(color:Colors.white,child:ListTile(
+      leading:const CircleAvatar(backgroundColor:Color(0xFFFFF0E5),child:Icon(Icons.apartment,color:_o)),
+      title:Text(_name,style:const TextStyle(fontWeight:FontWeight.w900)),
+      subtitle:Text(_city.isEmpty?'City not added':_city),trailing:const Icon(Icons.edit_outlined),onTap:_profile)),
+    _operation('Staff & warden','Maintain staff contact details',Icons.badge_outlined,()=>_utility('staff')),
+    _operation('Notices','Create hostel notices',Icons.campaign_outlined,()=>_utility('notice')),
+    _operation('Complaints','Track maintenance issues',Icons.handyman_outlined,()=>_utility('complaint')),
+    const SizedBox(height:12),const Text('Local preview only • OTP, account authentication and cloud sync are not connected.',
+      style:TextStyle(color:_muted,fontSize:11,height:1.5)),
+  ]);
+  Widget _empty(String title,String sub,VoidCallback action)=>Container(padding:const EdgeInsets.all(22),
+    decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18),border:Border.all(color:_line)),
+    child:Column(children:[const Icon(Icons.apartment_outlined,color:_o,size:34),const SizedBox(height:8),
+      Text(title,style:const TextStyle(color:_ink,fontWeight:FontWeight.w900)),const SizedBox(height:4),
+      Text(sub,textAlign:TextAlign.center,style:const TextStyle(color:_muted,fontSize:12)),
+      const SizedBox(height:10),OutlinedButton(onPressed:action,child:const Text('Get started'))]));
+  Widget _pill(String s)=>Container(padding:const EdgeInsets.symmetric(horizontal:9,vertical:5),
+    decoration:BoxDecoration(color:(s=='Paid'?const Color(0xFF287A55):_o).withValues(alpha:.1),borderRadius:BorderRadius.circular(20)),
+    child:Text(s,style:TextStyle(color:s=='Paid'?const Color(0xFF287A55):_o,fontSize:10,fontWeight:FontWeight.w800)));
+  static String _month(DateTime d)=>const ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.month-1];
+}
+
+Widget _field(TextEditingController c,String label,{bool numeric=false})=>Padding(padding:const EdgeInsets.only(bottom:10),
+  child:TextFormField(controller:c,keyboardType:numeric?const TextInputType.numberWithOptions(decimal:true):TextInputType.text,
+    validator:(v){if(v==null||v.trim().isEmpty)return 'Required';if(numeric){final n=double.tryParse(v.trim());if(n==null||n<0)return 'Enter a valid non-negative number';}return null;},
+    decoration:InputDecoration(labelText:label,filled:true,fillColor:const Color(0xFFFFFCFA),
+      border:OutlineInputBorder(borderRadius:BorderRadius.circular(12)))));
+class _Legend extends StatelessWidget{
+  final Color color;final String text;const _Legend({required this.color,required this.text});
+  @override Widget build(BuildContext c)=>Row(mainAxisSize:MainAxisSize.min,children:[
+    Container(width:9,height:9,decoration:BoxDecoration(color:color,shape:BoxShape.circle)),
+    const SizedBox(width:5),Text(text,style:const TextStyle(color:_muted,fontSize:10))]);
+}
