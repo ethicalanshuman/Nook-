@@ -212,7 +212,30 @@ class _FeaturePageState extends State<_FeaturePage>{
  @override Widget build(BuildContext context){return Scaffold(backgroundColor:_bg,appBar:AppBar(backgroundColor:_bg,title:Text(widget.title)),floatingActionButton:fab(),body:content());}
  Widget? fab(){switch(widget.title){case 'Add Property':return FloatingActionButton.extended(onPressed:addProperty,backgroundColor:_o,foregroundColor:Colors.white,label:const Text('Add property'),icon:const Icon(Icons.add));case 'Announcement':return FloatingActionButton.extended(onPressed:announcement,backgroundColor:_o,foregroundColor:Colors.white,label:const Text('Create announcement'),icon:const Icon(Icons.send));case 'Advance Payment':return FloatingActionButton.extended(onPressed:advance,backgroundColor:_o,foregroundColor:Colors.white,label:const Text('Add advance'),icon:const Icon(Icons.add));default:return null;}}
  List<Map<String,String>> records(){switch(widget.title){case 'New Tenant':return widget.requests;case 'Complaints':return widget.complaints;case 'Tenant List':return widget.tenants;case 'Advance Payment':return widget.advances;case 'Announcement':return widget.announcements;case 'Add Property':return widget.properties;case 'Recent Payments':return widget.payments;case 'Pending Rent':return widget.tenants.where((e)=>e['due']!='0').toList();default:return [];}}
- Widget content(){if(widget.title=='Make Bill')return makeBill();if(widget.title=='Monthly Rent')return income();final rows=records();return ListView(padding:const EdgeInsets.all(16),children:[if(widget.title=='New Tenant')const Text('Joining-code requests for owner review.',style:TextStyle(color:_muted)),if(widget.title=='Announcement')const Text('Send an update to all tenants. WhatsApp API setup is required for delivery.',style:TextStyle(color:_muted)),if(rows.isEmpty)empty('No '+widget.title.toLowerCase()+' yet'),...rows.map(record)]);}
+ Widget content(){if(widget.title=='Make Bill')return makeBill();if(widget.title=='Monthly Rent')return income();if(widget.title=='Add Property')return propertyListings();final rows=records();return ListView(padding:const EdgeInsets.all(16),children:[if(widget.title=='Announcement')const Text('Send an update to all tenants. WhatsApp delivery is not connected.',style:TextStyle(color:_muted)),if(rows.isEmpty)empty('No '+widget.title.toLowerCase()+' yet'),...rows.map(record)]);}
+ Widget propertyListings()=>ListView(padding:const EdgeInsets.all(16),children:[
+  const Text('Manage your property records and prepare rental listings for the NOOK marketplace.',
+    style:TextStyle(color:_muted,fontSize:12)),
+  const SizedBox(height:12),
+  if(widget.properties.isEmpty)empty('No properties added yet'),
+  ...widget.properties.map((p)=>Container(
+    margin:const EdgeInsets.only(bottom:12),padding:const EdgeInsets.all(15),
+    decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(16),border:Border.all(color:_line)),
+    child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text(p['name']??'Property',style:const TextStyle(color:_ink,fontWeight:FontWeight.w900,fontSize:16)),
+      const SizedBox(height:4),
+      Text(p['detail']??p['address']??'',style:const TextStyle(color:_muted,fontSize:11)),
+      const SizedBox(height:8),
+      Text(p['status']??'Saved',style:const TextStyle(color:_o,fontSize:11,fontWeight:FontWeight.w800)),
+      const SizedBox(height:10),
+      if((p['id']??'').isNotEmpty)
+        SizedBox(width:double.infinity,child:OutlinedButton.icon(
+          onPressed:()=>Navigator.push(context,MaterialPageRoute(
+            builder:(_)=>_OwnerListingEditorScreen(property:p))),
+          icon:const Icon(Icons.publish_outlined),label:const Text('Prepare / submit marketplace listing'))),
+    ]),
+  )),
+ ]);
  Widget record(Map<String,String> e)=>Container(margin:const EdgeInsets.only(bottom:10),padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(14),border:Border.all(color:_line)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(e['name']??e['title']??'Record',style:const TextStyle(fontWeight:FontWeight.w800,fontSize:16)),if(e['unit']!=null)Text('Flat '+e['unit']!+' • UID: '+(e['uid']??'Pending backend UID'),style:const TextStyle(color:_muted,fontSize:12)),if(e['detail']!=null)Text(e['detail']!,style:const TextStyle(color:_muted)),if(e['attachment']!=null&&e['attachment']!='No attachment')Text('📎 '+e['attachment']!,style:const TextStyle(color:_o,fontSize:12)),if(e['amount']!=null)Text('₹'+e['amount']!,style:const TextStyle(color:_o,fontWeight:FontWeight.w800)),if(e['status']!=null)Text(e['status']!,style:const TextStyle(color:_o)),if(widget.title=='New Tenant'&&e['status']=='Pending approval')Wrap(children:[TextButton(onPressed:(){e['status']='Rejected';setState((){});},child:const Text('Reject')),FilledButton(onPressed:()async{final unit=await ask('Assign flat number','e.g. 101');if(unit==null||unit.isEmpty)return;final rent=await ask('Monthly rent','Amount in ₹',number:true);if(rent==null||rent.isEmpty)return;widget.tenants.add({'name':e['name']??'Tenant','unit':unit,'rent':rent,'due':rent,'uid':'Pending backend UID','phone':e['phone']??'','meter':'0','rate':'8','advance':'0'});e['unit']=unit;e['status']='Approved – demo';setState((){});widget.changed();},child:const Text('Approve & assign flat'))]),if(widget.title=='Recent Payments'&&e['status']=='Submitted')Wrap(children:[TextButton(onPressed:(){e['status']='Declined';setState((){});},child:const Text('Decline')),FilledButton(onPressed:(){e['status']='Approved';setState((){});},child:const Text('Approve'))])]));
  Widget makeBill()=>ListView(padding:const EdgeInsets.all(16),children:[
   const Text('Create and review monthly tenant bills.',
@@ -709,4 +732,126 @@ class _ResidentialJoinRequestsPageState extends State<_ResidentialJoinRequestsPa
       color:value=='approved'?const Color(0xFF287A55):value=='rejected'?Colors.red:_o,
       fontSize:9,fontWeight:FontWeight.w900)),
   );
+}
+
+
+class _OwnerListingEditorScreen extends StatefulWidget {
+ final Map<String,String> property;
+ const _OwnerListingEditorScreen({required this.property});
+ @override State<_OwnerListingEditorScreen> createState()=>_OwnerListingEditorScreenState();
+}
+class _OwnerListingEditorScreenState extends State<_OwnerListingEditorScreen>{
+ final _form=GlobalKey<FormState>();
+ final _description=TextEditingController(),_bedrooms=TextEditingController(),
+  _bathrooms=TextEditingController(),_area=TextEditingController(),
+  _deposit=TextEditingController(text:'0'),_amenities=TextEditingController(),
+  _media=TextEditingController(),_videos=TextEditingController();
+ String _furnishing='unspecified';
+ DateTime? _available;
+ bool _saving=false;
+ @override void dispose(){
+  _description.dispose();_bedrooms.dispose();_bathrooms.dispose();_area.dispose();
+  _deposit.dispose();_amenities.dispose();_media.dispose();_videos.dispose();super.dispose();
+ }
+ List<String> _split(String value)=>value.split(RegExp(r'[\n,]'))
+  .map((v)=>v.trim()).where((v)=>v.isNotEmpty).toSet().toList();
+ Future<void> _submit()async{
+  if(!(_form.currentState?.validate()??false))return;
+  final urls=_split(_media.text),videos=_split(_videos.text);
+  for(final url in [...urls,...videos]){
+   if(Uri.tryParse(url)==null||Uri.parse(url).scheme!='https'){
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Use complete HTTPS links for photos and videos.')));
+    return;
+   }
+  }
+  setState(()=>_saving=true);
+  try{
+   final payload={
+    'action':'submit_listing','property_id':widget.property['id'],
+    'description':_description.text.trim(),'furnished_status':_furnishing,
+    'bedrooms':_bedrooms.text.trim().isEmpty?null:int.tryParse(_bedrooms.text.trim()),
+    'bathrooms':_bathrooms.text.trim().isEmpty?null:int.tryParse(_bathrooms.text.trim()),
+    'area_sqft':_area.text.trim().isEmpty?null:double.tryParse(_area.text.trim()),
+    'security_deposit':double.tryParse(_deposit.text.trim())??0,
+    'amenities':_split(_amenities.text),'media_urls':urls,'video_urls':videos,
+    'available_from':_available?.toIso8601String().substring(0,10),
+   };
+   final result=await Supabase.instance.client.functions.invoke('nook-marketplace',body:payload);
+   if(result.status<200||result.status>=300){
+    final data=result.data;
+    throw Exception(data is Map?data['error']?.toString():'Listing submission failed');
+   }
+   if(!mounted)return;
+   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+    content:Text('Listing submitted to NOOK for review. It will be public only after approval.')));
+   Navigator.pop(context);
+  }on FunctionException catch(e){
+   if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Submission failed: ${e.details}')));
+  }catch(e){
+   if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
+  }finally{if(mounted)setState(()=>_saving=false);}
+ }
+ Widget _field(TextEditingController c,String label,{int lines=1,bool numeric=false,String? Function(String?)? validator}){
+  return Padding(padding:const EdgeInsets.only(bottom:12),child:TextFormField(
+   controller:c,maxLines:lines,keyboardType:numeric?const TextInputType.numberWithOptions(decimal:true):TextInputType.text,
+   validator:validator,
+   decoration:InputDecoration(labelText:label,alignLabelWithHint:lines>1,filled:true,fillColor:Colors.white,
+    border:OutlineInputBorder(borderRadius:BorderRadius.circular(13))),
+  ));
+ }
+ @override Widget build(BuildContext context)=>Scaffold(
+  backgroundColor:_bg,
+  appBar:AppBar(backgroundColor:_bg,title:const Text('Prepare property listing')),
+  bottomNavigationBar:SafeArea(child:Padding(padding:const EdgeInsets.all(14),
+   child:SizedBox(height:52,child:FilledButton(
+    style:FilledButton.styleFrom(backgroundColor:_o),
+    onPressed:_saving?null:_submit,
+    child:Text(_saving?'Submitting…':'Submit for NOOK review'))))),
+  body:Form(key:_form,child:ListView(padding:const EdgeInsets.fromLTRB(18,8,18,24),children:[
+   Text(widget.property['name']??'Property',style:const TextStyle(color:_ink,fontSize:22,fontWeight:FontWeight.w900)),
+   Text(widget.property['detail']??'',style:const TextStyle(color:_muted,fontSize:11)),
+   const SizedBox(height:14),
+   const Text('LISTING INFORMATION',style:TextStyle(color:_muted,fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.3)),
+   const SizedBox(height:10),
+   _field(_description,'Property description',lines:5,
+    validator:(v)=>v==null||v.trim().length<20?'Add at least 20 characters describing the property':null),
+   DropdownButtonFormField<String>(value:_furnishing,decoration:const InputDecoration(labelText:'Furnishing'),
+    items:const [
+     DropdownMenuItem(value:'unspecified',child:Text('Not specified')),
+     DropdownMenuItem(value:'unfurnished',child:Text('Unfurnished')),
+     DropdownMenuItem(value:'semi_furnished',child:Text('Semi furnished')),
+     DropdownMenuItem(value:'fully_furnished',child:Text('Fully furnished')),
+    ],onChanged:(v){if(v!=null)setState(()=>_furnishing=v);}),
+   const SizedBox(height:12),
+   Row(children:[
+    Expanded(child:_field(_bedrooms,'Bedrooms',numeric:true)),
+    const SizedBox(width:10),Expanded(child:_field(_bathrooms,'Bathrooms',numeric:true)),
+   ]),
+   _field(_area,'Area in sq. ft.',numeric:true),
+   _field(_deposit,'Security deposit (₹)',numeric:true,
+    validator:(v){final n=double.tryParse(v??'');return n==null||n<0?'Enter a valid non-negative amount':null;}),
+   ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.calendar_today_outlined,color:_o),
+    title:Text(_available==null?'Availability date (optional)':_available!.toLocal().toString().substring(0,10)),
+    trailing:TextButton(onPressed:()async{
+      final d=await showDatePicker(context:context,firstDate:DateTime.now(),
+       lastDate:DateTime.now().add(const Duration(days:365)),initialDate:_available??DateTime.now());
+      if(d!=null)setState(()=>_available=d);
+    },child:const Text('Choose')),
+   ),
+   const Divider(height:26),
+   const Text('AMENITIES & MEDIA',style:TextStyle(color:_muted,fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.3)),
+   const SizedBox(height:8),
+   _field(_amenities,'Amenities (comma separated)',lines:2),
+   _field(_media,'Photo HTTPS URLs (one per line)',lines:3),
+   if(_media.text.trim().isNotEmpty&&Uri.tryParse(_media.text.trim().split(RegExp(r'[\n,]')).first.trim())?.scheme=='https')
+    Container(height:150,decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(14)),
+     clipBehavior:Clip.antiAlias,child:Image.network(_media.text.trim().split(RegExp(r'[\n,]')).first.trim(),
+      fit:BoxFit.contain,errorBuilder:(_,__,___)=>const Center(child:Text('Image preview unavailable')))),
+   _field(_videos,'Video HTTPS URLs (one per line)',lines:2),
+   const SizedBox(height:14),
+   Container(padding:const EdgeInsets.all(13),decoration:BoxDecoration(color:const Color(0xFFFFF0E5),borderRadius:BorderRadius.circular(13)),
+    child:const Text('Submitting sends this listing to NOOK moderation. It is not visible in Discover until an authorised Admin publishes it.',
+     style:TextStyle(color:_ink,fontSize:11,height:1.45))),
+  ])),
+ );
 }
