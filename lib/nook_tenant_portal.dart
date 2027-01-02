@@ -308,6 +308,15 @@ class _NookTenantPortalScreenState extends State<NookTenantPortalScreen> {
    title:Text(Supabase.instance.client.auth.currentUser?.phone??'Phone verification is not enabled yet')),
   const ListTile(leading:Icon(Icons.security_outlined,color:_tOrange),
    title:Text('Payment proof is reviewed by your property owner. No automatic charge is made by NOOK.')),
+  const Divider(),
+  ListTile(
+   leading:const Icon(Icons.logout_rounded,color:Colors.red),
+   title:const Text('Sign out'),
+   onTap:()async{
+    await Supabase.instance.client.auth.signOut();
+    if(mounted)Navigator.of(context).popUntil((route)=>route.isFirst);
+   },
+  ),
  ]);
  Widget _metric(String label,String value,IconData icon)=>Container(padding:const EdgeInsets.all(13),
   decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(14),border:Border.all(color:_tLine)),
