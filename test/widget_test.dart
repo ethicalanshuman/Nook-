@@ -63,8 +63,9 @@ void main() {
 
     await tester.tap(find.text('Add room').first);
     await tester.pumpAndSettle();
-    expect(find.text('Create room'), findsOneWidget);
-    expect(find.text('Number of beds'), findsOneWidget);
+    expect(find.text('Create your hostel property'), findsOneWidget);
+    expect(find.text('Number of rooms'), findsOneWidget);
+    expect(find.text('Total beds'), findsOneWidget);
   });
 
   testWidgets('Tenant can open Discover without a building joining code', (tester) async {
