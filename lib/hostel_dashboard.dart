@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'nook_subscription_screen.dart';
 
 const _o=Color(0xFFF07832), _bg=Color(0xFFFFF8EF), _ink=Color(0xFF292521),
   _muted=Color(0xFF81766C), _line=Color(0xFFE8DFD3);
@@ -590,6 +591,12 @@ class _HostelOwnerDashboardState extends State<HostelOwnerDashboard> {
   }
 
   Future<void> _utility(String kind) async {
+    if(kind=='subscription'){
+      if(_propertyId.isEmpty){_msg('Create your hostel property first.');await _createHostel();return;}
+      await Navigator.push(context,MaterialPageRoute(builder:(_)=>NookSubscriptionScreen(
+        properties:[{'id':_propertyId,'name':_name}],workspaceType:'hostel',initialPropertyId:_propertyId)));
+      return;
+    }
     if(_propertyId.isEmpty){_msg('Create your hostel property first.');await _createHostel();return;}
     final records=switch(kind){'complaint'=>complaints,'notice'=>notices,_=>staff};
     await Navigator.push(context,MaterialPageRoute(builder:(_)=>_HostelRecordsPage(
