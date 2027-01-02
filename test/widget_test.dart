@@ -36,7 +36,7 @@ void main() {
 
     await tester.tap(find.text('I already have a place'));
     await tester.pumpAndSettle();
-    expect(find.text('Tenant Registration'), findsOneWidget);
+    expect(find.text('Tenant registration'), findsOneWidget);
     expect(find.text('Building Joining Code'), findsOneWidget);
     expect(find.text('Full Name'), findsOneWidget);
     expect(find.text('Phone Number'), findsOneWidget);
