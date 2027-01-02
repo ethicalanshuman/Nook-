@@ -15,7 +15,7 @@ class _NookAdminPortalScreenState extends State<NookAdminPortalScreen> {
   int _tab=0;
   String? _error;
   Map<String,dynamic> _metrics={};
-  List<Map<String,dynamic>> _properties=[],_providers=[],_users=[],_bookings=[];
+  List<Map<String,dynamic>> _properties=[],_providers=[],_users=[],_bookings=[],_plans=[],_subscriptionRequests=[],_subscriptions=[],_invoices=[];
 
   @override void initState(){super.initState();_restore();}
   @override void dispose(){_email.dispose();_password.dispose();super.dispose();}
@@ -72,12 +72,21 @@ class _NookAdminPortalScreenState extends State<NookAdminPortalScreen> {
         throw Exception('Admin queues could not be loaded');
       }
       final queues=Map<String,dynamic>.from(queueResponse.data as Map);
+      final subscriptionResponse=await client.functions.invoke('nook-admin',body:{'action':'subscription_queue'});
+      if(subscriptionResponse.status<200||subscriptionResponse.status>=300||subscriptionResponse.data is! Map){
+        throw Exception('Subscription queues could not be loaded');
+      }
+      final subscriptionData=Map<String,dynamic>.from(subscriptionResponse.data as Map);
       if(mounted)setState((){
         _metrics=Map<String,dynamic>.from(data['metrics'] as Map? ?? {});
         _properties=(queues['properties'] as List? ?? []).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
         _providers=(queues['providers'] as List? ?? []).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
         _users=(queues['users'] as List? ?? []).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
         _bookings=(queues['bookings'] as List? ?? []).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
+        _plans=(subscriptionData['plans'] as List? ?? []).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
+        _subscriptionRequests=(subscriptionData['requests'] as List? ?? []).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
+        _subscriptions=(subscriptionData['subscriptions'] as List? ?? []).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
+        _invoices=(subscriptionData['invoices'] as List? ?? []).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
         _error=null;_loading=false;
       });
     }on FunctionException catch(e){
@@ -127,9 +136,147 @@ class _NookAdminPortalScreenState extends State<NookAdminPortalScreen> {
     if(mounted)setState(()=>_authorised=false);
   }
 
+
+  Future<void> _savePlan([Map<String,dynamic>? existing])async{
+    final name=TextEditingController(text:existing?['name']?.toString()??'');
+    final description=TextEditingController(text:existing?['description']?.toString()??'');
+    final monthly=TextEditingController(text:(existing?['monthly_price']??0).toString());
+    final yearly=TextEditingController(text:(existing?['yearly_price']??0).toString());
+    final maxUnits=TextEditingController(text:existing?['max_units']?.toString()??'');
+    final maxStaff=TextEditingController(text:existing?['max_staff']?.toString()??'');
+    String workspace=existing?['workspace_type']?.toString()??'residential';
+    bool active=existing?['is_active']!=false:true;
+    final key=GlobalKey<FormState>();
+    final result=await showDialog<List<String>>(context:context,builder:(c)=>StatefulBuilder(
+      builder:(c,refresh)=>AlertDialog(
+        title:Text(existing==null?'Create subscription plan':'Edit subscription plan'),
+        content:Form(key:key,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+          DropdownButtonFormField<String>(value:workspace,decoration:const InputDecoration(labelText:'Workspace'),
+            items:const [DropdownMenuItem(value:'residential',child:Text('Residential')),DropdownMenuItem(value:'hostel',child:Text('Hostel'))],
+            onChanged:(v){if(v!=null)refresh(()=>workspace=v);}),
+          _adminField(name,'Plan name'),
+          _adminField(description,'Description',lines:2),
+          _adminField(monthly,'Monthly price (INR)',numeric:true),
+          _adminField(yearly,'Yearly price (INR)',numeric:true),
+          _adminField(maxUnits,'Maximum units / beds (blank = unlimited)',numeric:true,required:false),
+          _adminField(maxStaff,'Maximum staff (blank = unlimited)',numeric:true,required:false),
+          SwitchListTile(value:active,onChanged:(v)=>refresh(()=>active=v),title:const Text('Plan active')),
+        ]))),
+        actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),
+          FilledButton(style:FilledButton.styleFrom(backgroundColor:_adminOrange),onPressed:(){
+            if(!key.currentState!.validate())return;
+            Navigator.pop(c,[workspace,name.text.trim(),description.text.trim(),monthly.text.trim(),yearly.text.trim(),maxUnits.text.trim(),maxStaff.text.trim(),active.toString()]);
+          },child:const Text('Save plan'))],
+      ),
+    ));
+    name.dispose();description.dispose();monthly.dispose();yearly.dispose();maxUnits.dispose();maxStaff.dispose();
+    if(result==null)return;
+    final monthlyValue=double.tryParse(result[3])??-1,yearlyValue=double.tryParse(result[4])??-1;
+    final units=result[5].isEmpty?null:int.tryParse(result[5]),staffCount=result[6].isEmpty?null:int.tryParse(result[6]);
+    if(monthlyValue<0||yearlyValue<0||(result[5].isNotEmpty&&(units==null||units<1))||
+      (result[6].isNotEmpty&&(staffCount==null||staffCount<0))){
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Check prices and usage limits.')));return;
+    }
+    await _adminAction('save_plan',{
+      'plan_id':existing?['id'],'workspace_type':result[0],'name':result[1],
+      'description':result[2],'monthly_price':monthlyValue,'yearly_price':yearlyValue,
+      'max_units':units,'max_staff':staffCount,'is_active':result[7]=='true',
+    },'Subscription plan saved.');
+  }
+  Widget _adminField(TextEditingController c,String label,{int lines=1,bool numeric=false,bool required=true})=>Padding(
+    padding:const EdgeInsets.only(bottom:9),child:TextFormField(controller:c,maxLines:lines,
+      keyboardType:numeric?const TextInputType.numberWithOptions(decimal:true):TextInputType.text,
+      validator:(v){
+        if(!required&&(v==null||v.trim().isEmpty))return null;
+        if(v==null||v.trim().isEmpty)return 'Required';
+        if(numeric&&(double.tryParse(v)==null||(double.tryParse(v)??-1)<0))return 'Enter a valid number';
+        return null;
+      },
+      decoration:InputDecoration(labelText:label,border:OutlineInputBorder(borderRadius:BorderRadius.circular(12)))));
+  Future<void> _adminAction(String action,Map<String,dynamic> data,String success)async{
+    try{
+      final response=await Supabase.instance.client.functions.invoke('nook-admin',body:{'action':action,...data});
+      if(response.status<200||response.status>=300){
+        final body=response.data;throw Exception(body is Map?body['error']?.toString():'Admin action failed');
+      }
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(success)));
+      await _load();
+    }on FunctionException catch(e){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.details.toString())));
+    }catch(e){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
+    }
+  }
+  Future<void> _reviewSubscription(Map<String,dynamic> request,String decision)async{
+    final yes=await _confirm(decision=='approve'?'Approve plan request?':'Reject plan request?',
+      'Property ID: '+request['property_id'].toString());
+    if(yes!=true)return;
+    await _adminAction('review_subscription_request',{
+      'request_id':request['id'],'decision':decision,
+    },decision=='approve'?'Plan approved. Invoice is now awaiting manual payment recording.':'Plan request rejected.');
+  }
+  Future<void> _recordInvoice(Map<String,dynamic> invoice)async{
+    final reference=TextEditingController(),method=TextEditingController(text:'upi_manual');
+    final key=GlobalKey<FormState>();
+    final result=await showDialog<List<String>>(context:context,builder:(c)=>AlertDialog(
+      title:const Text('Record manual subscription payment'),
+      content:Form(key:key,child:Column(mainAxisSize:MainAxisSize.min,children:[
+        Text('Invoice '+invoice['invoice_number'].toString()+' • INR '+(invoice['amount'] as num).toStringAsFixed(2)),
+        DropdownButtonFormField<String>(value:'upi_manual',decoration:const InputDecoration(labelText:'Method'),
+          items:const [DropdownMenuItem(value:'upi_manual',child:Text('UPI / transfer')),DropdownMenuItem(value:'bank_transfer',child:Text('Bank transfer')),DropdownMenuItem(value:'cash',child:Text('Cash')),DropdownMenuItem(value:'other_manual',child:Text('Other'))],
+          onChanged:(v){if(v!=null)method.text=v;}),
+        _adminField(reference,'Transaction reference'),
+      ])),
+      actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),
+        FilledButton(style:FilledButton.styleFrom(backgroundColor:_adminOrange),onPressed:(){
+          if(key.currentState!.validate())Navigator.pop(c,[reference.text.trim(),method.text]);
+        },child:const Text('Confirm payment received'))],
+    ));
+    reference.dispose();method.dispose();if(result==null)return;
+    await _adminAction('record_subscription_payment',{
+      'invoice_id':invoice['id'],'payment_method':result[1],'payment_reference':result[0],
+    },'Manual payment recorded and subscription activated.');
+  }
+  Widget _subscriptionsPage()=>ListView(padding:const EdgeInsets.all(16),children:[
+    Row(children:[
+      const Expanded(child:Text('Subscription management',style:TextStyle(color:_adminInk,fontSize:20,fontWeight:FontWeight.w900))),
+      FilledButton.icon(onPressed:()=>_savePlan(),style:FilledButton.styleFrom(backgroundColor:_adminOrange),
+        icon:const Icon(Icons.add,size:16),label:const Text('New plan')),
+    ]),
+    const SizedBox(height:10),
+    const Text('CONFIGURABLE PLANS',style:TextStyle(color:_adminMuted,fontWeight:FontWeight.w900,fontSize:10,letterSpacing:1.2)),
+    ..._plans.map((p)=>Card(color:Colors.white,child:ListTile(
+      title:Text(p['name'].toString(),style:const TextStyle(color:_adminInk,fontWeight:FontWeight.w900)),
+      subtitle:Text(p['workspace_type'].toString()+' • INR '+(p['monthly_price'] as num).toStringAsFixed(0)+'/mo • '+(p['is_active']==true?'Active':'Inactive'),
+        style:const TextStyle(color:_adminMuted,fontSize:10)),
+      trailing:IconButton(onPressed:()=>_savePlan(p),icon:const Icon(Icons.edit_outlined,color:_adminOrange)),
+    ))),
+    const SizedBox(height:12),
+    const Text('OWNER PLAN REQUESTS',style:TextStyle(color:_adminMuted,fontWeight:FontWeight.w900,fontSize:10,letterSpacing:1.2)),
+    ..._subscriptionRequests.map((r)=>Card(color:Colors.white,child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text(r['billing_cycle'].toString().toUpperCase()+' • '+r['property_id'].toString(),
+        style:const TextStyle(color:_adminInk,fontWeight:FontWeight.w800)),
+      Text('Owner '+r['owner_id'].toString()+' • '+r['status'].toString(),
+        style:const TextStyle(color:_adminMuted,fontSize:10)),
+      if(r['status']=='pending')Row(children:[
+        TextButton(onPressed:()=>_reviewSubscription(r,'reject'),child:const Text('Reject')),
+        const Spacer(),FilledButton(onPressed:()=>_reviewSubscription(r,'approve'),
+          style:FilledButton.styleFrom(backgroundColor:_adminOrange),child:const Text('Approve')),
+      ]),
+    ])))),
+    const SizedBox(height:12),
+    const Text('ISSUED INVOICES',style:TextStyle(color:_adminMuted,fontWeight:FontWeight.w900,fontSize:10,letterSpacing:1.2)),
+    ..._invoices.map((i)=>Card(color:Colors.white,child:ListTile(
+      title:Text(i['invoice_number'].toString(),style:const TextStyle(color:_adminInk,fontWeight:FontWeight.w800)),
+      subtitle:Text('INR '+(i['amount'] as num).toStringAsFixed(2)+' • '+i['status'].toString(),
+        style:const TextStyle(color:_adminMuted,fontSize:10)),
+      trailing:i['status']=='issued'?TextButton(onPressed:()=>_recordInvoice(i),child:const Text('Record paid')):_pill(i['status'].toString()),
+    ))),
+  ]);
+
   @override Widget build(BuildContext context){
     if(!_authorised)return _loginPage();
-    final pages=[_overview(),_listingQueue(),_providerQueue(),_usersPage(),_bookingsPage()];
+    final pages=[_overview(),_listingQueue(),_providerQueue(),_usersPage(),_bookingsPage(),_subscriptionsPage()];
     return Scaffold(
       backgroundColor:_adminCream,
       appBar:AppBar(backgroundColor:_adminCream,title:const Text('NOOK Admin',
@@ -152,6 +299,7 @@ class _NookAdminPortalScreenState extends State<NookAdminPortalScreen> {
           NavigationDestination(icon:Icon(Icons.verified_user_outlined),label:'Providers'),
           NavigationDestination(icon:Icon(Icons.people_outline),label:'Users'),
           NavigationDestination(icon:Icon(Icons.handyman_outlined),label:'Bookings'),
+          NavigationDestination(icon:Icon(Icons.credit_card_outlined),label:'Plans'),
         ]),
     );
   }
