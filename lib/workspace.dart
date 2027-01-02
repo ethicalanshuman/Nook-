@@ -396,9 +396,9 @@ class _NookDiscoverScreenState extends State<NookDiscoverScreen>{
       final result=await Supabase.instance.client.from('discover_listings')
         .select().order('created_at',ascending:false).limit(100);
       final rows=(result as List).map((x)=>Map<String,dynamic>.from(x as Map)).toList();
-      if(mounted)setState(()=>{_listings=rows,_error=null,_loading=false});
+      if(mounted)setState((){_listings=rows;_error=null;_loading=false;});
     }catch(_){
-      if(mounted)setState(()=>{_error='Listings could not be loaded. Pull to refresh and try again.',_loading=false});
+      if(mounted)setState((){_error='Listings could not be loaded. Pull to refresh and try again.';_loading=false;});
     }
   }
   List<Map<String,dynamic>> get _filtered{
@@ -619,10 +619,27 @@ class _NookPropertyDetailsScreenState extends State<NookPropertyDetailsScreen>{
         if(images.isEmpty)AspectRatio(aspectRatio:16/9,child:Container(
           decoration:BoxDecoration(color:const Color(0xFFFFF0E5),borderRadius:BorderRadius.circular(18)),
           child:const Icon(Icons.apartment_outlined,color:_orange,size:54)))
-        else SizedBox(height:230,child:PageView(children:images.map((url)=>Padding(
-          padding:const EdgeInsets.only(right:7),child:ClipRRect(borderRadius:BorderRadius.circular(17),
-            child:Image.network(url,fit:BoxFit.contain,errorBuilder:(_,__,___)=>
-              Container(color:const Color(0xFFFFF0E5),child:const Icon(Icons.broken_image_outlined,color:_orange))))).toList())),
+        else SizedBox(
+          height:230,
+          child:PageView(
+            children:images.map<Widget>((url){
+              return Padding(
+                padding:const EdgeInsets.only(right:7),
+                child:ClipRRect(
+                  borderRadius:BorderRadius.circular(17),
+                  child:Image.network(
+                    url,
+                    fit:BoxFit.contain,
+                    errorBuilder:(_,__,___)=>Container(
+                      color:const Color(0xFFFFF0E5),
+                      child:const Icon(Icons.broken_image_outlined,color:_orange),
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
         const SizedBox(height:18),
         Text(p['name']?.toString()??'Property',style:const TextStyle(color:_ink,fontSize:24,fontWeight:FontWeight.w900)),
         const SizedBox(height:5),
